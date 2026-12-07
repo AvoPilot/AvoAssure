@@ -1,7 +1,8 @@
+const ROOT=require('path').resolve(__dirname,'..');
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1500,height:950}});p.on('pageerror',e=>console.log('PAGEERR',e.message));
-await p.route(/jszip/,r=>r.fulfill({path:'/home/claude/avo/static/jszip.min.js',contentType:'text/javascript'}));await p.route(/pdf(\.worker)?\.min\.js/,r=>r.fulfill({path:'/home/claude/avo/static/'+(r.request().url().includes('worker')?'pdf.worker.min.js':'pdf.min.js'),contentType:'text/javascript'}));await p.route(/fonts\.g/,r=>r.abort());
-await p.goto('file:///home/claude/b/pailot.html');await p.waitForTimeout(600);
+await p.route(/jszip/,r=>r.fulfill({path:ROOT+'/avo/static/jszip.min.js',contentType:'text/javascript'}));await p.route(/pdf(\.worker)?\.min\.js/,r=>r.fulfill({path:ROOT+'/avo/static/'+(r.request().url().includes('worker')?'pdf.worker.min.js':'pdf.min.js'),contentType:'text/javascript'}));await p.route(/fonts\.g/,r=>r.abort());
+await p.goto('file://'+ROOT+'/b/pailot.html');await p.waitForTimeout(600);
 await p.click('[data-act="demo-user"] >> nth=0').catch(e=>console.log('du',e.message));await p.waitForTimeout(300);
 await p.fill('input[type=password]','pailot');await p.click('[data-act="login"]');await p.waitForTimeout(1500);
 
@@ -13,7 +14,7 @@ await p.check('[data-act="app-ck"][data-v="m3"]');await p.waitForTimeout(200);
 await p.click('[data-act="apps-done"]').catch(()=>{});await p.waitForTimeout(200);
 await p.click('[data-act="create-ws"]');await p.waitForTimeout(1000);
 await p.screenshot({path:'s2.png'});
-await p.locator('text=Manual tests, BRD, SRS, PDF, Excel').click();await p.waitForTimeout(300);const fi=p.locator('input[type=file]').first();await fi.setInputFiles('/home/claude/t/m3.docx');await p.waitForTimeout(2500);
+await p.locator('text=Manual tests, BRD, SRS, PDF, Excel').click();await p.waitForTimeout(300);const fi=p.locator('input[type=file]').first();await fi.setInputFiles(ROOT+'/t/m3.docx');await p.waitForTimeout(2500);
 await p.screenshot({path:'s3.png',fullPage:true});
 await p.click('[data-act="build"]').catch(e=>console.log('nobuild'));await p.waitForTimeout(4000);await p.waitForTimeout(6000);await p.screenshot({path:'s4.png',fullPage:true});
 console.log('HUB',await p.evaluate(()=>{const w=W();return JSON.stringify({feed:w.hubFeed.length,applied:w.hub.applied.length,packs:w.packIds,std:w.slots.filter(s=>s.prov==='standard').map(s=>s.label)})}));

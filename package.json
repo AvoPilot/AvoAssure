@@ -1,0 +1,12 @@
+{
+  "name": "avo-assure",
+  "private": true,
+  "description": "Avo Assure build and regression checks",
+  "scripts": {
+    "build": "python3 b/build.py && node --check b/a.js && python3 avo/make_avo.py",
+    "check": "bash run_regression.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

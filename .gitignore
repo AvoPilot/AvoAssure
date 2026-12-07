@@ -1,22 +1,15 @@
-*
-!b/
-!b/*.py
-!b/*.js
-!b/*.css
-!b/base.html
-!avo/
-!avo/make_avo.py
-!avo/static/
-!avo/static/**
-avo/static/recordings/**
-!t/
-!t/*.js
-!t/*.docx
-!t/d365/
-!t/d365/**
-!mock/
-!mock/*.html
-!run_regression.sh
-!.gitignore
+# build outputs (made by b/build.py and avo/make_avo.py)
 b/a.js
-b/*.bak.js
+b/pailot.html
+b/avo-test.html
+avo/avo-assure.html
+dist/
+# test artefacts
+t/*.png
+t/*.html
+t/rep*/
+*.log
+node_modules/
+avo/static/recordings/
+*.bak.js
+__pycache__/

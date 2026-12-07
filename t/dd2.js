@@ -1,3 +1,4 @@
+const ROOT=require('path').resolve(__dirname,'..');
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1500,height:1000}});const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.route(/fonts\.g|cdnjs/,r=>r.abort());
 await p.goto('http://localhost:8080/pailot.html');await p.waitForTimeout(500);
@@ -6,4 +7,4 @@ await p.locator('input.field').first().fill('dash');await p.click('[data-act="ap
 for(const n of [1,2,14]){await p.evaluate(n=>{const w=W();initAuthor(w);initExec(w);w.runs=xSampleRuns().slice(0,n);st.view='insights';const I=initIns(w);I.tab='dashboard';I.dash.sample=false;render()},n);await p.waitForTimeout(300);console.log(n,'runs: widgets',await p.$$eval('.dw',a=>a.length),'errors',errs.length?errs:'none')}
 for(const q of ['show pass rate by browser','show failures by cause','show the slowest test cases','show flaky tests','track release confidence over time']){await p.fill('#dprompt',q);await p.click('[data-act="d-add"]');await p.waitForTimeout(200)}
 console.log('after prompts widgets',await p.$$eval('.dw',a=>a.length),'errors',errs.length?errs:'none');
-await p.screenshot({path:'/home/claude/t/dash.png',fullPage:true});await b.close()})();
+await p.screenshot({path:ROOT+'/t/dash.png',fullPage:true});await b.close()})();
