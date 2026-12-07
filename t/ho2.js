@@ -1,0 +1,50 @@
+const {chromium}=require('playwright');
+const OUT='/home/claude/handover/screenshots/';
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,acceptDownloads:true});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route(/jszip/,r=>r.fulfill({path:'/home/claude/avo/static/jszip.min.js',contentType:'text/javascript'}));await require('./fontroute.js')(p);
+await p.goto('http://localhost:8080/avo-test.html');await p.waitForTimeout(500);
+await p.click('[data-act="demo-user"] >> nth=0');await p.fill('input[type=password]','avoassure');await p.click('[data-act="login"]');await p.waitForTimeout(700);
+const shot=async(n,opt={})=>{await p.addStyleTag({content:'#toast{transition:none!important}'});await p.evaluate(k=>{const t=document.getElementById('toast');if(t&&!k)t.classList.remove('show')},!!opt.keep);if(opt.full)await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(350);await p.screenshot({path:OUT+n+'.png',fullPage:!!opt.full});console.log('shot',n)};
+await p.locator('input.field').first().fill('Order to cash – D365 F&O');await p.click('[data-act="apps-open"]');await p.check('[data-act="app-ck"][data-v="d365fo"]');await p.click('[data-act="apps-done"]').catch(()=>{});
+await p.click('[data-act="create-ws"]');await p.waitForTimeout(600);
+await p.locator('text=Manual tests, BRD, SRS, PDF, Excel').click();await p.locator('input[type=file]').first().setInputFiles(['/home/claude/t/d365/E_eg.docx','/home/claude/t/d365/B_tcid.docx']);await p.waitForTimeout(2000);
+await p.evaluate(()=>{const w=W();w.sources.filter(s=>s.cases).forEach(src=>materialize(w,convertManual(src.cases),src.name));
+  w.envs=[{id:'ENV1',name:'UAT',url:'http://127.0.0.1:8765/d365.html',user:'admin@contoso.com',vars:[]}];envSecrets['ENV1:pw']='pw123';w.envSel='ENV1';st.settings=st.settings||{};st.settings.bridgePort=47199;save()});
+await p.evaluate(async()=>{bridgeOK=null;await checkBridge()});
+await p.evaluate(()=>{st.view='execute';render()});await p.waitForTimeout(600);
+await shot('execution_empty-no-lists');
+await p.click('[data-act="x-newfolder"] >> nth=0');await p.waitForTimeout(300);await p.keyboard.type('Order to cash');await shot('execution_inline-new-folder');
+await p.keyboard.press('Enter');await p.waitForTimeout(300);
+await p.click('[data-act="x-newlist"] >> nth=0');await p.waitForTimeout(300);await p.keyboard.type('Sales order regression');await shot('execution_inline-new-list');
+await p.keyboard.press('Enter');await p.waitForTimeout(400);await shot('execution_list-no-test-cases');
+await p.click('.xhero [data-act="x-add"]');await p.waitForTimeout(400);
+for(const n of ['TC01 - Create a sales order in D365 F&O','TC02: Confirm sales order','TC03: Delete sales order']){await p.locator('.xpick',{hasText:n}).locator('input').check().catch(()=>console.log('nopick',n))}
+await shot('execution_dialog-add-test-cases');
+await p.click('[data-act="x-add-go"]');await p.waitForTimeout(400);
+await p.locator('.xbrt',{has:p.locator('[data-xbr="chromium"]')}).click().catch(()=>{});await p.waitForTimeout(200);
+await shot('execution_normal-ready');await shot('execution_normal-ready-full',{full:true});
+await p.click('[data-act="x-pre"]');await p.waitForTimeout(400);await shot('execution_dialog-preflight-options');
+await p.uncheck('#xpHeal');await p.click('[data-act="x-pre-go"]');await p.waitForTimeout(900);await shot('execution_dialog-preflight-results');
+await p.click('#xmodal [data-act="x-run"]');await p.waitForTimeout(3500);await shot('execution_running');
+for(let i=0;i<120;i++){await p.waitForTimeout(2000);const s=await p.evaluate(()=>{const r=W().runs[0];return r&&r.state});if(s==='done')break}
+await p.waitForTimeout(800);await shot('execution_after-run-with-failure');await shot('execution_after-run-with-failure-full',{full:true});
+await p.click('[data-act="x-lmenu"] >> nth=0');await p.waitForTimeout(300);await shot('execution_menu-list-actions');
+await p.click('[data-act="x-m-del"]');await p.waitForTimeout(300);await shot('execution_menu-delete-confirm');
+await p.click('[data-act="x-m-close"]');await p.waitForTimeout(200);
+await p.click('[data-act="x-fmenu"] >> nth=0');await p.waitForTimeout(300);await shot('execution_menu-folder-actions');await p.mouse.click(700,120);await p.waitForTimeout(200);
+await p.click('[data-act="x-tab"][data-v="ops"]');await p.waitForTimeout(300);await shot('execution_run-options-tab');
+await p.click('[data-act="x-schm"][data-v="weekdays"]');await p.waitForTimeout(300);await p.click('[data-act="x-ci"][data-v="harness"]');await p.waitForTimeout(300);await shot('execution_run-options-scheduled-harness');
+await p.click('[data-act="x-tab"][data-v="audit"]');await p.waitForTimeout(300);await shot('execution_audit-logs-tab');
+await p.click('[data-act="x-tab"][data-v="config"]');await p.waitForTimeout(300);
+await p.evaluate(()=>{document.querySelectorAll('.xsec').forEach(d=>d.open=true);const r=document.querySelector('.xright');if(r)r.scrollTop=r.scrollHeight;window.scrollTo(0,document.body.scrollHeight)});await shot('execution_configuration-notification');
+await p.evaluate(()=>scrollTo(0,0));
+// error: runner offline
+await p.evaluate(async()=>{st.settings.bridgePort=47998;bridgeOK=null;await checkBridge();render()});await p.waitForTimeout(400);
+await p.click('[data-act="x-run"]').catch(e=>console.log('run',e.message));await p.waitForTimeout(1500);await shot('execution_error-runner-offline',{keep:true});
+console.log('ERRTXT',await p.evaluate(()=>(document.getElementById('toast')||{}).textContent),await p.evaluate(()=>document.querySelector('#xmodal')&&document.querySelector('#xmodal').innerText.slice(0,300)));
+await p.evaluate(()=>{const m=document.getElementById('xmodal');if(m)m.style.display='none'});
+await p.evaluate(async()=>{st.settings.bridgePort=47199;bridgeOK=null;await checkBridge();render()});
+// next step: Insights
+await p.click('[data-act="x-insights"]');await p.waitForTimeout(800);await shot('execution_next-insights-report');
+await p.click('[data-act="i-tab"][data-v="preflight"]');await p.waitForTimeout(400);await shot('execution_next-insights-preflight-report');
+console.log('ERRS',errs);await b.close()})();

@@ -1,0 +1,34 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1600,height:1000},acceptDownloads:true});const p=await ctx.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.stack.split('\n').slice(0,5).join(' | ')));
+await p.route(/jszip/,r=>r.fulfill({path:'/home/claude/avo/static/jszip.min.js',contentType:'text/javascript'}));await p.route(/fonts\.g/,r=>r.abort());
+await p.goto('http://localhost:8080/pailot.html');await p.waitForTimeout(500);
+await p.click('[data-act="demo-user"] >> nth=0');await p.fill('input[type=password]','pailot');await p.click('[data-act="login"]');await p.waitForTimeout(700);
+await p.locator('input.field').first().fill('D365 exec');await p.click('[data-act="apps-open"]');await p.check('[data-act="app-ck"][data-v="d365fo"]');await p.click('[data-act="apps-done"]').catch(()=>{});
+await p.click('[data-act="create-ws"]');await p.waitForTimeout(600);
+await p.locator('text=Manual tests, BRD, SRS, PDF, Excel').click();await p.locator('input[type=file]').first().setInputFiles(['/home/claude/t/d365/E_eg.docx','/home/claude/t/d365/B_tcid.docx']);await p.waitForTimeout(2000);
+await p.evaluate(()=>{const w=W();w.sources.filter(s=>s.cases).forEach(src=>materialize(w,convertManual(src.cases),src.name));
+  w.envs=[{id:'ENV1',name:'UAT',url:'http://127.0.0.1:8765/d365.html',user:'admin@contoso.com',vars:[]}];envSecrets['ENV1:pw']='pw123';w.envSel='ENV1';st.settings=st.settings||{};st.settings.bridgePort=47199;save()});
+await p.evaluate(()=>{window.__answers=['Order to cash','Sales order regression'];window.prompt=()=>window.__answers.shift()});
+await p.evaluate(()=>{st.view='execute';render()});await p.waitForTimeout(500);
+await p.click('[data-act="x-newfolder"] >> nth=0');await p.waitForTimeout(200);await p.click('[data-act="x-newlist"] >> nth=0');await p.waitForTimeout(300);
+await p.click('.xhead [data-act="x-add"]');await p.waitForTimeout(300);
+const names=await p.$$eval('.xpick',a=>a.map(x=>x.textContent.trim()));console.log('PICKABLE',names);
+for(const n of ['TC01 - Create a sales order in D365 F&O','TC02: Confirm sales order']){await p.locator('.xpick',{hasText:n}).locator('input').check()}
+await p.click('[data-act="x-add-go"]');await p.waitForTimeout(300);
+await p.check('[data-xbr="chromium"]');await p.locator('[data-xcfg="parallel"]').fill('2');await p.locator('[data-xcfg="parallel"]').dispatchEvent('change');
+await p.screenshot({path:'/home/claude/t/x1.png'});
+await p.click('[data-act="x-pre"]');await p.waitForTimeout(300);await p.uncheck('#xpHeal');await p.click('[data-act="x-pre-go"]');await p.waitForTimeout(800);
+console.log('PREFLIGHT:',(await p.evaluate(()=>document.querySelector('#xmodal .xmbox').innerText)).replace(/\n+/g,' | ').slice(0,900));
+await p.screenshot({path:'/home/claude/t/x2.png'});
+await p.click('#xmodal [data-act="x-run"]');
+for(let i=0;i<90;i++){await p.waitForTimeout(2000);const s=await p.evaluate(()=>{const r=W().runs[0];return r&&{state:r.state,jobs:r.jobs.map(j=>j.name+':'+j.state)}});if(i%5==0)console.log(JSON.stringify(s));if(s&&s.state==='done')break}
+await p.screenshot({path:'/home/claude/t/x3.png'});
+await p.click('[data-act="x-insights"]');await p.waitForTimeout(800);await p.screenshot({path:'/home/claude/t/x4.png',fullPage:true});
+console.log('REPORT:',(await p.evaluate(()=>document.querySelector('main').innerText)).replace(/\n+/g,' | ').slice(0,1800));
+const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-act="i-dl"][data-v="web"]')]);await dl.saveAs('/home/claude/t/web-report.html');console.log('WEB REPORT saved');
+await p.click('[data-act="i-tab"][data-v="dashboard"]');await p.waitForTimeout(500);await p.fill('#dprompt','show pass rate by browser');await p.click('[data-act="d-add"]');await p.waitForTimeout(400);
+await p.screenshot({path:'/home/claude/t/x5.png',fullPage:true});
+await p.click('[data-act="d-sample"]');await p.waitForTimeout(500);await p.screenshot({path:'/home/claude/t/x6.png',fullPage:true});
+await p.evaluate(()=>{st.view='execute';render()});await p.click('[data-act="x-tab"][data-v="ops"]');await p.waitForTimeout(300);await p.screenshot({path:'/home/claude/t/x7.png'});
+await p.click('[data-act="x-tab"][data-v="audit"]');await p.waitForTimeout(300);console.log('AUDIT:',(await p.evaluate(()=>document.querySelector('.xpane').innerText)).replace(/\n+/g,' | ').slice(0,700));
+await b.close()})();

@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Infor</title>
+<style>body{font-family:Arial;margin:20px}.hide{display:none}.tile{display:inline-block;border:1px solid #888;padding:14px;margin:6px;cursor:pointer}.row{margin:6px 0}.lbl{display:inline-block;width:160px}#dlg{border:2px solid #333;padding:10px}</style></head><body>
+<div id="login"><h2>Infor login</h2><button id="ci">Cloud Identities</button></div>
+<div id="cred" class="hide"><h2>Cloud Identity</h2><div class="row"><input id="u" placeholder="Username"></div><div class="row"><input id="p" type="password" placeholder="Password"></div><button id="signin">Sign in</button><div id="err" class="hide">Invalid user or password</div></div>
+<div id="home" class="hide"><h2>Infor OS Portal</h2><button id="nav" aria-label="Open navigation menu">☰</button><div id="menu" class="hide"><div><a href="#" id="more">See more</a></div><div id="apps" class="hide"><div class="tile" id="m3t">M3</div></div></div></div>
+<div id="m3" class="hide"><h2>M3</h2><div id="dlg" class="hide"><div><span>Search and Start</span></div><input id="ss"><div id="res"></div></div>
+ <div id="ois100" class="hide"><h3>Customer Order. Open</h3>
+  <div class="row"><span class="lbl">Customer number</span><input id="OACUNO"></div>
+  <div class="row"><span class="lbl">Address number</span><input id="OAADID"></div>
+  <button id="next1">Next</button>
+  <div id="p2" class="hide"><div class="row"><span class="lbl">Customer order reference</span><input id="OACUOR"></div><button id="next2">Next</button></div>
+  <div id="p3" class="hide"><div class="row"><span class="lbl">Item number</span><input id="OBITNO"></div><div class="row"><span class="lbl">Item quantity</span><input id="OBORQT"></div><button id="add">Add</button>
+   <div class="row"><span class="lbl">Customer order number</span><span id="orno" data-x></span></div></div>
+ </div></div>
+<script>
+const $=id=>document.getElementById(id),show=id=>$(id).classList.remove('hide'),hide=id=>$(id).classList.add('hide');
+$('ci').onclick=()=>{hide('login');show('cred')};
+$('signin').onclick=()=>{if($('u').value==='AVO_SBHAGA'&&$('p').value==='Winter2027?'){hide('cred');setTimeout(()=>{show('home');/* the app wires its menu late */setTimeout(()=>{$('nav').onclick=()=>show('menu')},1500)},300)}else show('err')};
+$('more').onclick=e=>{e.preventDefault();show('apps')};
+$('m3t').onclick=()=>{hide('home');show('m3');document.body.focus()};
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='9'){e.preventDefault();show('dlg');$('ss').focus()}});
+$('ss').addEventListener('keydown',e=>{if(e.key==='Enter'||true)setTimeout(()=>{if(/OIS100/i.test($('ss').value))$('res').innerHTML='<a href="#" id="coopen">Customer Order. Open</a>';const a=$('coopen');if(a)a.onclick=ev=>{ev.preventDefault();hide('dlg');show('ois100')}},200)});
+$('ss').addEventListener('input',()=>$('ss').dispatchEvent(new KeyboardEvent('keydown',{key:'x'})));
+$('next1').onclick=()=>{hide('next1');show('p2')};$('next2').onclick=()=>{hide('p2');show('p3')};
+$('add').onclick=()=>{setTimeout(()=>{$('orno').textContent='1000'+Math.floor(1000+Math.random()*8999)},800)};
+</script></body></html>

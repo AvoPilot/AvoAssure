@@ -1,0 +1,10 @@
+const B='http://127.0.0.1:47199';const post=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:'http://localhost:8080'},body:JSON.stringify(b)}).then(r=>r.json());
+const run=async(steps)=>{for(const [a,target,value,optional] of steps){const t0=Date.now();const r=await post('/step',{a,target,value:value||'',optional:!!optional,verify:true,timeoutMs:8000,screenshot:false});console.log((r.ok?'OK  ':r.skipped?'SKIP':'FAIL')+` ${a} ${target.name||value} ${Date.now()-t0}ms`,r.ok?(r.how||'')+(r.retries?' retries='+r.retries:'')+(r.weak?' weak':''):r.reason)}};
+(async()=>{await post('/start',{reuseSignIn:false});
+ const signin=[['Navigate',{},'http://127.0.0.1:8765/d365.html'],['Enter',{name:'Email',type:'textbox'},'admin@contoso.com',true],['Click',{name:'Next',type:'button'},null,true],['Enter',{name:'Password',type:'textbox'},'pw123',true],['Click',{name:'Sign in',type:'button'},null,true],['Click',{name:'Yes',type:'button'},null,true]];
+ console.log('--- sign in');await run(signin);
+ console.log('--- known page (address)');await run([['Navigate',{},'Sales and marketing > Sales orders > All sales orders']]);
+ console.log('--- unknown page (search)');await run([['Navigate',{},'Sales and marketing > Sales orders > Confirmed sales orders']]);
+ console.log('--- menu only (no search, unknown page)');await run([['Navigate',{},'http://127.0.0.1:8765/d365.html?nosearch=1'],['Navigate',{},'Sales and marketing > Sales orders > Confirmed sales orders']]);
+ console.log('--- sign in again while signed in');await run(signin);
+ await post('/stop',{saveSignIn:false})})();

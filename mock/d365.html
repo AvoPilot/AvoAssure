@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Finance and Operations</title><style>.hide{display:none}body{font-family:Segoe UI,Arial;margin:16px}#pane,#fly{border:1px solid #999;padding:8px;margin:6px 0}</style></head><body>
+<div id="login" class="hide"><div id="l1"><input type="email" aria-label="Enter your email, phone, or Skype." placeholder="Email, phone, or Skype"><button id="nx">Next</button></div>
+ <div id="l2" class="hide"><input type="password" placeholder="Password" aria-label="Enter the password"><button id="si">Sign in</button></div>
+ <div id="l3" class="hide"><div>Stay signed in?</div><button id="yes">Yes</button><button>No</button></div></div>
+<div id="shell" class="hide"><div><button id="srch" aria-label="Search">🔍</button><input id="q" class="hide" aria-label="Search for a page" role="combobox"><ul id="res" role="listbox"></ul>
+ <button id="mods" aria-label="Modules">☰</button></div>
+ <div id="pane" class="hide"><a href="#" class="mod">Accounts receivable</a> <a href="#" class="mod">Sales and marketing</a></div>
+ <div id="fly" class="hide"><div class="grp">Sales orders</div><a href="#" data-mi="SalesTableListPage">All sales orders</a> <a href="#" data-mi="SalesConfirmedListPage">Confirmed sales orders</a></div>
+ <h1 id="title"></h1>
+ <div id="list" class="hide"><button id="new">New</button> <input aria-label="Filter Customer account" placeholder="Customer account"> <button>OK</button></div>
+ <div id="dlg" class="hide" role="dialog" aria-label="Create sales order"><h2>Create sales order</h2><label for="cust">Customer account</label><input id="cust"><button id="ok">OK</button></div>
+ <div id="so" class="hide"><div><label for="sonum">Sales order</label><input id="sonum" readonly></div><label for="item">Item number</label><input id="item"><label for="qty">Quantity</label><input id="qty"><label for="site">Site</label><input id="site"><label for="wh">Warehouse</label><input id="wh"><div><label for="sost">Sales order status</label><input id="sost" readonly value="Open order"></div><button id="save">Save</button><div id="saved" class="hide">Saved</div></div></div>
+<script>
+const $=id=>document.getElementById(id),show=id=>$(id).classList.remove('hide'),hide=id=>$(id).classList.add('hide');
+const NAMES={DefaultDashboard:'Dashboard',SalesTableListPage:'All sales orders',SalesConfirmedListPage:'Confirmed sales orders'};
+const go=mi=>{location.search='?cmp=USMF&mi='+mi};
+if(new URLSearchParams(location.search).get('nosearch'))sessionStorage.nosearch=1;window.NOSEARCH=!!sessionStorage.nosearch;if(!sessionStorage.auth){show('login')}else{show('shell');const mi=new URLSearchParams(location.search).get('mi')||'DefaultDashboard';$('title').textContent=NAMES[mi]||mi;document.title=(NAMES[mi]||mi)+' -- Finance and Operations';
+ setTimeout(()=>{$('mods').onclick=()=>show('pane')},1500);if(mi==='SalesTableListPage'){show('list');setTimeout(()=>{$('new').onclick=()=>show('dlg')},2500)}setInterval(()=>{document.body.dataset.tick=Date.now()},100);}
+$('nx').onclick=()=>{hide('l1');setTimeout(()=>show('l2'),400)};$('si').onclick=()=>{hide('l2');show('l3')};$('yes').onclick=()=>{sessionStorage.auth=1;go('DefaultDashboard')};
+document.querySelectorAll('.mod').forEach(a=>a.onclick=e=>{e.preventDefault();if(a.textContent==='Sales and marketing')show('fly')});
+document.querySelectorAll('#fly a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.mi)});
+$('srch').onclick=()=>{if(window.NOSEARCH)return;show('q');$('q').focus()};
+$('q').oninput=()=>{const v=$('q').value.toLowerCase();$('res').innerHTML='';Object.entries(NAMES).forEach(([k,n])=>{if(n.toLowerCase().includes(v)){const li=document.createElement('li');li.setAttribute('role','option');li.textContent=n+' — Sales and marketing > Sales orders';li.onclick=()=>go(k);$('res').appendChild(li)}})};
+$('ok').onclick=()=>{if(!$('cust').value)return;hide('dlg');hide('list');show('so');$('sonum').value='SO-'+(1000+Math.floor(Math.random()*9000))};$('save').onclick=()=>show('saved');
+</script></body></html>

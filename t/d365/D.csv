@@ -1,0 +1,11 @@
+Test Case,Step,Description,Expected Result
+Create sales order,1,Navigate to Accounts receivable > Orders > All sales orders,All sales orders list is displayed
+,2,Click New,Create sales order dialog opens
+,3,Enter Customer account: US-001,Customer is selected
+,4,Click OK,Sales order header is created
+,5,Enter Item number: 1000 and Quantity: 5,Line is added
+,6,Click Save,Sales order is saved
+,7,Save the Sales order number,Sales order number is captured
+Confirm sales order,1,Search for the sales order {{Sales order number}},Order is found
+,2,Click Confirm sales order,Confirmation dialog
+,3,Click OK,Order status is Confirmed
