@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+  publish:
+    name: Build and publish the release
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag must be on master
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/master || { echo "Tags may only point at commits on master"; exit 1; }
+      - name: Build
+        run: python3 b/build.py && node --check b/a.js && python3 avo/make_avo.py
+      - name: Package
+        run: |
+          V="${GITHUB_REF_NAME}"
+          mkdir -p dist/AvoAssure
+          cp -r avo/static/. dist/AvoAssure/ && rm -rf dist/AvoAssure/recordings
+          cp avo/avo-assure.html dist/AvoAssure/index.html
+          (cd dist && zip -qr "AvoAssure-${V}.zip" AvoAssure)
+          git archive --format=zip --prefix="avo-assure-source-${V}/" "$V" -o "dist/AvoAssure-${V}-source.zip"
+          (cd dist && sha256sum AvoAssure-*.zip > "SHA256SUMS-${V}.txt")
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME}"
+          gh release create "$V" dist/AvoAssure-*.zip dist/SHA256SUMS-*.txt --title "Avo Assure ${V#v}" --notes "Passed all five regression checks. Download AvoAssure-${V}.zip to run this version; to roll back, download an earlier release." --verify-tag

@@ -1,15 +1,21 @@
-#!/bin/bash
-# Avo Assure regression gate: every check must pass before a new version ships.
-cd /home/claude
-(cd b && python3 -m http.server 8080 >/dev/null 2>&1 &) ; (cd mock && python3 -m http.server 8765 >/dev/null 2>&1 &)
-(cd avo/static && AVO_TEST=1 HEADLESS=1 AVO_BRIDGE_PORT=47199 node recorder-bridge.js >/tmp/br.log 2>&1 &)
-sleep 3; cp avo/avo-assure.html b/avo-test.html
+#!/usr/bin/env bash
+# Avo Assure regression gate. All five checks must pass before anything is merged or released.
+set -u
+ROOT="$(cd "$(dirname "$0")" && pwd)"; cd "$ROOT"
+python3 b/build.py && node --check b/a.js && python3 avo/make_avo.py >/dev/null || { echo "BUILD FAILED"; exit 1; }
+cp avo/avo-assure.html b/avo-test.html
+(cd b && exec python3 -m http.server 8080 >/dev/null 2>&1) & P1=$!
+(cd mock && exec python3 -m http.server 8765 >/dev/null 2>&1) & P2=$!
+(cd avo/static && AVO_TEST=1 HEADLESS=1 AVO_BRIDGE_PORT=47199 exec node recorder-bridge.js >"$ROOT/bridge.log" 2>&1) & P3=$!
+trap 'kill $P1 $P2 $P3 2>/dev/null' EXIT
+for i in $(seq 1 30); do curl -sf localhost:8080/avo-test.html >/dev/null && curl -sf localhost:8765/d365.html >/dev/null && curl -sf localhost:47199/health >/dev/null && break; sleep 1; done
 fail=0; cd t
-check(){ name=$1; shift; out=$(timeout 400 node "$@" 2>&1); if echo "$out" | grep -q "$EXPECT" && ! echo "$out" | grep -q "PAGEERR\|TimeoutError\|Error:"; then echo "PASS $name"; else echo "FAIL $name"; echo "$out" | tail -5; fail=1; fi; }
-EXPECT="TABLE";            check "Plan → Author (Infor M3 conversion)" ui.js
-EXPECT="ERRORS \[\]";      check "All screens, pAIlot build" val.js
-EXPECT="ERRORS \[\]";      check "All screens, Avo Assure build" valavo.js
-EXPECT="LISTS";            check "Execute end-to-end on D365 mock" exec2.js
-EXPECT="errors none";      check "Insights dashboard" dd2.js
-pkill -f "http.server 8080"; pkill -f "http.server 8765"; pkill -f "recorder-bridge.js"
-[ $fail = 0 ] && echo "ALL CHECKS PASSED" || echo "REGRESSION FOUND"; exit $fail
+check(){ local name=$1 expect=$2; shift 2; local out; out=$(timeout 400 node "$@" 2>&1)
+  if echo "$out" | grep -q "$expect" && ! echo "$out" | grep -q "PAGEERR\|TimeoutError\|Error:"; then echo "PASS  $name"; else echo "FAIL  $name"; echo "$out" | tail -8 | sed 's/^/      /'; fail=1; fi; }
+check "1. Plan to Author (Infor M3 manual test conversion)" "TABLE"        ui.js
+check "2. Every screen loads without errors (pAIlot build)" "ERRORS \[\]"  val.js
+check "3. Every screen loads without errors (Avo Assure)"  "ERRORS \[\]"  valavo.js
+check "4. Execute end to end on the D365 mock"             "LISTS"        exec2.js
+check "5. Insights dashboard"                              "errors none"  dd2.js
+if [ $fail = 0 ]; then echo "ALL 5 CHECKS PASSED"; else echo "REGRESSION FOUND: do not merge or release"; fi
+exit $fail

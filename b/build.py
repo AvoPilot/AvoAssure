@@ -1,5 +1,6 @@
-import re,sys
-s=open('/home/claude/b/base.html').read()
+import re,sys,os
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+s=open(os.path.join(ROOT,'b/base.html')).read()
 def R(a,b,cnt=1):
     global s
     assert s.count(a)==cnt,(a[:70],s.count(a)); s=s.replace(a,b)
@@ -29,8 +30,8 @@ R("verify:settings().verify!==false,timeoutMs:","verify:settings().verify!==fals
 R("function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return `go to “${(s.val||'').split(/\\s*>\\s*/).pop()}”`;","function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return /^(https?:|\\$\\{)/.test(s.val||'')?`go to “${s.val}”`:`go to ${(s.val||'').split(/\\s*>\\s*/).map(x=>`“${x}”`).join(' › ')}`;")
 R("if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';","if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';if(p.s.a==='Navigate'&&r.how)p.note=(p.note?p.note+' · ':'')+'reached by '+r.how;",2)
 R('function renderSide(){',"function renderSide(){document.body.classList.toggle('noside',st.view==='execute'||st.view==='insights');")
-ext=open('/home/claude/b/ext18.js').read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open('/home/claude/b/ext19.js').read()+'\n'+open('/home/claude/b/ext20.js').read()
-R('</style>\n</head>',open('/home/claude/b/ext20.css').read()+'\n</style>\n</head>')
+ext=open(os.path.join(ROOT,'b/ext18.js')).read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open(os.path.join(ROOT,'b/ext19.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext20.js')).read()
+R('</style>\n</head>',open(os.path.join(ROOT,'b/ext20.css')).read()+'\n</style>\n</head>')
 R("/* ---------- boot ---------- */",ext+"\n/* ---------- boot ---------- */")
-open('/home/claude/b/pailot.html','w').write(s)
-m=re.search(r'<script>([\s\S]*)</script>\s*</body>',s); open('/home/claude/b/a.js','w').write(m.group(1))
+open(os.path.join(ROOT,'b/pailot.html'),'w').write(s)
+m=re.search(r'<script>([\s\S]*)</script>\s*</body>',s); open(os.path.join(ROOT,'b/a.js'),'w').write(m.group(1))
