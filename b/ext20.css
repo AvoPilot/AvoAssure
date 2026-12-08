@@ -204,3 +204,7 @@ body.noside .shell{grid-template-columns:minmax(0,1fr)}body.noside #side{display
 label.xswitch{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;text-align:left;align-self:end}
 .xrbanner{padding:20px 22px}
 .xlwrap .xmenu{position:static;margin:2px 0 6px 14px;min-width:0;box-shadow:0 6px 18px rgba(17,24,39,.10)}
+/* ext21: Cloud ALM connection message */
+.calmok{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:12px 0 6px;border-radius:10px;background:var(--ok-bg);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.calmok b{display:block;color:var(--ok)}.calmok span{display:block;font-size:13px;color:var(--ink-2)}
+.calmhint{margin:0 0 8px}

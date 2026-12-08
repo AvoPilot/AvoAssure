@@ -108,7 +108,82 @@ const xray = {
       const k = d.createTest.test.jira.key; out.push({ id: t.id, key: k, url: '' }); }
     return out; }
 };
-const TOOLS = { ado, jira, zephyr, xray };
+/* ---------- SAP Cloud ALM (service key: OAuth client credentials) ---------- */
+/* APIs: Projects /calm-projects/v1, Test Cases /calm-testmanagement/v1 (ManualTestCases, Activities, Actions),
+   Test Plans /calm-testmanagement-testplans/v1 (TestPlans, TestCaseAssignments; SAP marks this API beta). */
+const isUuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const calm = {
+  api: c => trimUrl(c.url).replace(/\/api$/i, '') + '/api',
+  tokenUrl: c => { let u = trimUrl(c.auth); if (!u) throw new Error('Enter the token URL (uaa.url in the Cloud ALM service key).'); if (!/^https?:\/\//i.test(u)) u = 'https://' + u; return /\/oauth\/token$/i.test(u) ? u : u + '/oauth/token'; },
+  async tok(c) {
+    if (c._t && c._te > Date.now()) return c._t;
+    if (!c.user) throw new Error('Enter the client ID (clientid in the Cloud ALM service key).');
+    let r; try { r = await call(calm.tokenUrl(c), { method: 'POST', headers: { Authorization: 'Basic ' + b64(c.user + ':' + c.token), 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'grant_type=client_credentials' }, 'the Cloud ALM token service'); }
+    catch (e) { if (/\((401|403)\)/.test(e.message)) throw new Error('Cloud ALM rejected the client ID or client secret. Copy clientid and clientsecret again from the service key, and check that the token URL is the service key’s uaa.url.'); throw e; }
+    if (!r || !r.access_token) throw new Error('The Cloud ALM token service did not return an access token. Check the token URL, client ID and client secret.');
+    c._t = r.access_token; c._te = Date.now() + Math.max(60, (r.expires_in || 3600) - 120) * 1000; return c._t;
+  },
+  async get(c, path, what) { const t = await calm.tok(c); try { return await call(calm.api(c) + path, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' } }, what || 'SAP Cloud ALM'); }
+    catch (e) { if (/\((401|403)\)/.test(e.message)) { const err = new Error(`${what || 'SAP Cloud ALM'} refused access (${/\(403\)/.test(e.message) ? 403 : 401}). The service key needs read access (scopes such as calm-api.testcases.read and calm-api.testplans.read).`); err.status = 403; throw err; } throw e; } },
+  rows: r => Array.isArray(r) ? r : (r && (r.value || r.results || r.items || r.projects || (r.d && r.d.results))) || [],
+  async all(c, path, what) { let out = [], next = path, n = 0;
+    while (next && n++ < 50) { const r = await calm.get(c, next, what); out = out.concat(calm.rows(r)); const nl = r && r['@odata.nextLink']; next = nl ? (/^https?:/i.test(nl) ? nl.replace(calm.api(c), '') : (nl.startsWith('/') ? nl : path.split('?')[0].replace(/[^/]+$/, '') + nl)) : null; }
+    return out; },
+  /* filter by a parent id: Edm.Guid keys are unquoted in OData v4, string keys quoted; try both */
+  async byParent(c, svc, set, field, id) { const q = v => `${svc}/${set}?$filter=${encodeURIComponent(`${field} eq ${v}`)}`;
+    try { return await calm.all(c, q(id), 'SAP Cloud ALM ' + set); } catch (e) { if (!/ 400\b|returned 400/.test(e.message)) throw e; return calm.all(c, q(`'${id}'`), 'SAP Cloud ALM ' + set); } },
+  id: o => o.uuid || o.ID || o.id || o.testPlanUuid || '',
+  label: o => o.title || o.name || o.description || o.displayId || calm.id(o),
+  async project(c) {
+    const want = (c.project || '').trim().toLowerCase(); if (!want) return null;
+    let ps; try { ps = calm.rows(await calm.get(c, '/calm-projects/v1/projects', 'SAP Cloud ALM Projects')); } catch (e) { return { name: c.project, id: null, note: 'projects not readable' }; }
+    const p = ps.find(x => String(x.name || x.title || '').trim().toLowerCase() === want) || ps.find(x => String(x.id || x.uuid || '') === c.project.trim()) || ps.find(x => String(x.name || '').toLowerCase().includes(want));
+    if (!p) throw new Error(`No Cloud ALM project called “${c.project}”. Projects this key can read: ${ps.slice(0, 8).map(x => x.name || x.title).filter(Boolean).join(', ') || 'none'}.`);
+    return { name: p.name || p.title || c.project, id: p.id || p.uuid || null };
+  },
+  inProject: (o, pid) => !pid || !('projectId' in o || 'project_ID' in o || 'projectUuid' in o) || [o.projectId, o.project_ID, o.projectUuid].includes(pid),
+  async test(c) { await calm.tok(c); const p = await calm.project(c); c._p = p; const host = ((trimUrl(c.url).match(/^https?:\/\/([^/.:]+)/i) || [])[1] || '').replace(/^\d+$/, ''); return { name: p ? p.name : (host || 'SAP Cloud ALM'), tenant: host }; },
+  async list(c) {
+    const p = c._p || await calm.project(c); const pid = p && p.id;
+    try {
+      const plans = (await calm.all(c, '/calm-testmanagement-testplans/v1/TestPlans?$top=1000', 'SAP Cloud ALM Test Plans')).filter(o => calm.inProject(o, pid));
+      return plans.map(o => ({ id: o.displayId || calm.id(o), kind: 'Test plan', title: calm.label(o), state: o.statusCode || o.status || '', planId: 'plan:' + calm.id(o) }));
+    } catch (e) {
+      if (!/\b(404|403)\b/.test(e.message)) throw e;
+      /* Test Plans API not enabled for this key: offer the project's manual test cases instead */
+      const tcs = (await calm.all(c, '/calm-testmanagement/v1/ManualTestCases?$top=1000', 'SAP Cloud ALM Test Cases')).filter(o => calm.inProject(o, pid));
+      return tcs.map(o => ({ id: o.displayId || calm.id(o), kind: 'Test case', title: calm.label(o), state: o.statusCode || '', planId: 'tc:' + calm.id(o) }));
+    }
+  },
+  async testCase(c, uuid) {
+    const tc = await calm.get(c, `/calm-testmanagement/v1/ManualTestCases/${encodeURIComponent(uuid)}`, 'SAP Cloud ALM Test Cases').catch(async e => { if (!/\b(400|404)\b/.test(e.message)) throw e; const r = await calm.byParent(c, '/calm-testmanagement/v1', 'ManualTestCases', 'uuid', uuid); if (!r[0]) throw e; return r[0]; });
+    const seq = (a, b) => (a.sequence || 0) - (b.sequence || 0);
+    const acts = (await calm.byParent(c, '/calm-testmanagement/v1', 'Activities', 'parent_ID', uuid)).sort(seq);
+    const steps = [];
+    for (const a of acts) {
+      const actions = (await calm.byParent(c, '/calm-testmanagement/v1', 'Actions', 'parent_ID', calm.id(a))).sort(seq);
+      for (const x of actions) { const d = strip(x.description); const t = strip(x.title); steps.push({ n: String(steps.length + 1), action: d && d.toLowerCase() !== t.toLowerCase() ? `${t}: ${d}` : t, expected: strip(x.expectedResult), group: strip(a.title) }); }
+      if (!actions.length && a.title) steps.push({ n: String(steps.length + 1), action: strip(a.title) + (a.description ? ': ' + strip(a.description) : ''), expected: '', group: strip(a.title) });
+    }
+    return { title: `${tc.displayId ? tc.displayId + ': ' : ''}${calm.label(tc)}`, steps };
+  },
+  async expand(c, item) {
+    const [k, uuid] = String(item.planId || '').split(/:(.+)/);
+    let ids = [];
+    if (k === 'tc') ids = [uuid];
+    else {
+      const asg = await calm.all(c, '/calm-testmanagement-testplans/v1/TestCaseAssignments?$top=5000', 'SAP Cloud ALM Test Plans');
+      const mine = asg.filter(a => Object.entries(a).some(([f, v]) => v === uuid && !/testcase/i.test(f)));
+      ids = [...new Set(mine.map(a => { const e = Object.entries(a).find(([f, v]) => /testcase/i.test(f) && isUuid(v)); return e && e[1]; }).filter(Boolean))];
+      if (!ids.length) throw new Error(`Test plan “${item.title}” has no test cases assigned in Cloud ALM.`);
+    }
+    const cases = []; for (const id of ids) { const tc = await calm.testCase(c, id); if (tc.steps.length) cases.push(tc); }
+    if (!cases.length) throw new Error(`The test cases in “${item.title}” have no activities or actions to import.`);
+    return { ...item, cases };
+  },
+  async publish() { throw new Error('Publishing to SAP Cloud ALM isn’t available yet. Use the Word document or another tool.'); }
+};
+const TOOLS = { ado, jira, zephyr, xray, calm };
 async function handle(path, body) {
   const t = TOOLS[body.tool]; if (!t) return { ok: false, reason: 'This tool can’t be connected yet. Import an exported file under Upload instead.' };
   const c = body.conn || {}; if (!c.token) return { ok: false, reason: 'Enter the access token.' };
@@ -120,4 +195,4 @@ async function handle(path, body) {
   } catch (e) { return { ok: false, reason: e.message }; }
   return { ok: false, reason: 'Unknown request' };
 }
-module.exports = { handle, _test: { ado, jira, storyFrom, strip, adf } };
+module.exports = { handle, _test: { ado, jira, calm, storyFrom, strip, adf } };
