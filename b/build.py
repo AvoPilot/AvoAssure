@@ -1,5 +1,19 @@
 import re,sys,os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# ext23: the rsat2avo engine, bundled for the browser (same files as the rsat2avo command line)
+def rsat_bundle():
+    d=os.path.join(ROOT,'b','rsat2avo');ver=open(os.path.join(d,'VERSION')).read().strip()
+    mods=['xml','xlsx','recording','params','convert','corpus','package','profile','report','pilot','api']
+    parts=[]
+    for m in mods:
+        src=open(os.path.join(d,m+'.js')).read()
+        assert '</script' not in src.lower(), m
+        parts.append("D['%s']=function(module,exports,require){%s\n};" % (m,src))
+    return ("const RSAT2AVO_VERSION=%s;const RSAT2AVO=(function(){const D={},C={};"
+            "function req(n){if(n==='fs'||n==='path')throw new Error('Not available in the browser');if(/jszip/i.test(n))return window.JSZip;if(/package\\.json$/.test(n))return {version:RSAT2AVO_VERSION};"
+            "const k=n.replace(/^\\.{1,2}\\//,'').replace(/\\.js$/,'');if(C[k])return C[k].exports;const m={exports:{}};C[k]=m;D[k](m,m.exports,req);return m.exports}"
+            "%s return req('./api')})();" % (repr(ver).replace("'",'"'),'\n'.join(parts)))
+
 s=open(os.path.join(ROOT,'b/base.html')).read()
 def R(a,b,cnt=1):
     global s
@@ -29,11 +43,15 @@ R("if(act==='set-reset'){s.recWait=15;s.retry=true;s.searchSecs=10}","if(act==='
 R("verify:settings().verify!==false,timeoutMs:","verify:settings().verify!==false,delayMs:settings().stepDelay===undefined?300:settings().stepDelay,timeoutMs:")
 R("function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return `go to “${(s.val||'').split(/\\s*>\\s*/).pop()}”`;","function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return /^(https?:|\\$\\{)/.test(s.val||'')?`go to “${s.val}”`:`go to ${(s.val||'').split(/\\s*>\\s*/).map(x=>`“${x}”`).join(' › ')}`;")
 R("if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';","if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';if(p.s.a==='Navigate'&&r.how)p.note=(p.note?p.note+' · ':'')+'reached by '+r.how;",2)
-R('function renderSide(){',"function renderSide(){document.body.classList.toggle('noside',st.view==='execute'||st.view==='insights');")
-ext=open(os.path.join(ROOT,'b/ext18.js')).read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open(os.path.join(ROOT,'b/ext19.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext20.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext22.js')).read()
+R('function renderSide(){',"function renderSide(){document.body.classList.toggle('noside',st.view==='execute'||st.view==='insights'||st.view==='migrate');")
+ext=open(os.path.join(ROOT,'b/ext18.js')).read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open(os.path.join(ROOT,'b/ext19.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext20.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext22.js')).read()+'\n'+rsat_bundle()+'\n'+open(os.path.join(ROOT,'b/ext23.js')).read()
 # ext22: RSAT migration packages through Author's Import JSON
 R("async function importCases(w,file){try{const j=JSON.parse(await file.text());if(j.schema!=='pailot.testcases/1.0')throw 0;","async function importCasesBase22(w,file){try{const j=JSON.parse(await file.text());if(j.schema!=='pailot.testcases/1.0')throw 0;")
 R("function stepIssue(w,s){if(s.a==='Library')return null;\n  if(NEEDS_EL(s.a)&&!s.el&&!(s.a==='Click'&&s.val)","function stepIssueBase22(w,s){if(s.a==='Library')return null;\n  if(NEEDS_EL(s.a)&&!s.el&&!(s.a==='Click'&&s.val)")
+# ext23: Migrate workspace next to Knowledge Hub
+R('<span>Knowledge Hub</span></button>','<span>Knowledge Hub</span></button>\n  <button class="hubbtn" id="migBtn" data-act="nav-migrate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><span>Migrate</span></button>')
+R('{create:viewCreate,hub:viewHub,plan:viewPlan,','{create:viewCreate,hub:viewHub,migrate:viewMigrate,plan:viewPlan,',2)
+R("document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');","document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');{const mb=document.getElementById('migBtn');if(mb)mb.classList.toggle('on',st.view==='migrate')}",2)
 R('</style>\n</head>',open(os.path.join(ROOT,'b/ext20.css')).read()+'\n</style>\n</head>')
 R("/* ---------- boot ---------- */",ext+"\n/* ---------- boot ---------- */")
 open(os.path.join(ROOT,'b/pailot.html'),'w').write(s)

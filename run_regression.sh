@@ -18,5 +18,6 @@ check "3. Every screen loads without errors (Avo Assure)"  "ERRORS \[\]"  valavo
 check "4. Execute end to end on the D365 mock"             "LISTS"        exec2.js
 check "5. Insights dashboard"                              "errors none"  dd2.js
 check "RSAT migration import and pilot run"                 "RSAT IMPORT OK" rsatimport.js
+check "Migrate workspace (RSAT): upload, Azure DevOps, import, pilot" "MIGRATE OK" migrate.js
 if [ $fail = 0 ]; then echo "ALL CHECKS PASSED"; else echo "REGRESSION FOUND: do not merge or release"; fi
 exit $fail

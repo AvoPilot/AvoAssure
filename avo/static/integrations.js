@@ -120,4 +120,54 @@ async function handle(path, body) {
   } catch (e) { return { ok: false, reason: e.message }; }
   return { ok: false, reason: 'Unknown request' };
 }
-module.exports = { handle, _test: { ado, jira, storyFrom, strip, adf } };
+/* ---------- Migrate: download RSAT tests and results from Azure DevOps (token in memory only) ---------- */
+const mig = {
+  base: c => trimUrl(c.url), p: c => encodeURIComponent(c.project), V: 'api-version=7.1',
+  h: c => ({ Authorization: 'Basic ' + b64(':' + c.token), Accept: 'application/json' }),
+  async get(c, u) { return call(u, { headers: mig.h(c) }, 'Azure DevOps'); },
+  async all(c, u) { let out = [], token = null, n = 0;
+    do { const url = token ? u + '&continuationToken=' + encodeURIComponent(token) : u; let r; try { r = await fetch(url, { headers: mig.h(c) }); } catch (e) { throw new Error(`Couldn’t reach Azure DevOps: ${e.cause && e.cause.code || e.message}. Check the URL, your network or proxy.`); }
+      if (r.status === 401 || r.status === 403) throw new Error(`Azure DevOps refused access (${r.status}). The token needs Work Items (read) and Test Management (read).`);
+      if (r.status === 404) throw new Error('Not found (404). Check the organization URL and project name.');
+      if ((r.headers.get('content-type') || '').includes('text/html')) throw new Error('Azure DevOps returned a sign-in page: the token isn’t valid for this organization.');
+      if (!r.ok) throw new Error(`Azure DevOps returned ${r.status}`);
+      const j = await r.json(); out = out.concat(j.value || []); token = r.headers.get('x-ms-continuationtoken'); } while (token && ++n < 50);
+    return out; },
+  async plans(c) { const ps = await mig.all(c, `${mig.base(c)}/${mig.p(c)}/_apis/testplan/plans?${mig.V}`); return ps.map(p => ({ id: p.id, name: p.name, state: p.state || '' })); },
+  async suites(c, plan) { const ss = await mig.all(c, `${mig.base(c)}/${mig.p(c)}/_apis/testplan/Plans/${plan}/suites?${mig.V}`); return ss.map(s => ({ id: s.id, name: s.name, parent: s.parentSuite ? s.parentSuite.id : null })); },
+  async fetch(c, plan, only) {
+    const P = await mig.get(c, `${mig.base(c)}/${mig.p(c)}/_apis/testplan/plans/${plan}?${mig.V}`);
+    let suites = await mig.suites(c, plan); if (only && only.length) suites = suites.filter(s => only.map(String).includes(String(s.id)));
+    const manifest = { source: 'azure-devops', org: mig.base(c), project: c.project, plan: { id: P.id, name: P.name }, fetchedAt: new Date().toISOString(), suites: [], cases: {} };
+    const ids = new Set();
+    for (const s of suites) { const tcs = await mig.all(c, `${mig.base(c)}/${mig.p(c)}/_apis/testplan/Plans/${plan}/Suites/${s.id}/TestCase?${mig.V}`); if (!tcs.length) continue;
+      const cs = tcs.map((t, i) => ({ id: String(t.workItem.id), order: t.order !== undefined ? t.order : i })).sort((a, b) => a.order - b.order); cs.forEach(x => ids.add(x.id)); manifest.suites.push({ id: s.id, name: s.name, cases: cs.map(x => x.id) }); }
+    const files = []; const list = [...ids];
+    for (let i = 0; i < list.length; i += 200) {
+      const j = await mig.get(c, `${mig.base(c)}/_apis/wit/workitems?ids=${list.slice(i, i + 200).join(',')}&$expand=relations&${mig.V}`);
+      for (const wi of j.value || []) { const id = String(wi.id); const f = wi.fields || {}; const rel = wi.relations || []; const par = (rel.find(r => r.rel === 'System.LinkTypes.Hierarchy-Reverse') || {}).url;
+        manifest.cases[id] = { title: f['System.Title'] || '', tags: f['System.Tags'] || '', parent: par ? par.split('/').pop() : null };
+        for (const a of rel.filter(r => r.rel === 'AttachedFile')) { const name = (a.attributes && a.attributes.name) || ''; if (!/\.(xml|axtr|xlsx)$/i.test(name)) continue;
+          let r; try { r = await fetch(a.url + (a.url.includes('?') ? '&' : '?') + 'download=true&' + mig.V, { headers: { Authorization: mig.h(c).Authorization } }); } catch (e) { throw new Error('Couldn’t download ' + name); }
+          if (!r.ok) throw new Error(`Couldn’t download ${name} (${r.status})`);
+          files.push({ path: `${id}/attachments/${name.replace(/[\\/:*?"<>|]/g, '_')}`, b64: Buffer.from(await r.arrayBuffer()).toString('base64') }); } } }
+    return { manifest, files };
+  },
+  async results(c, plan) {
+    const runs = (await mig.all(c, `${mig.base(c)}/${mig.p(c)}/_apis/test/runs?planId=${plan}&includeRunDetails=true&${mig.V}`)).filter(r => r.state === 'Completed').sort((a, b) => new Date(b.completedDate) - new Date(a.completedDate)).slice(0, 10);
+    const best = {}; for (const r of runs) for (const x of await mig.all(c, `${mig.base(c)}/${mig.p(c)}/_apis/test/Runs/${r.id}/results?${mig.V}`)) { const id = String((x.testCase || {}).id || ''); if (!id || best[id]) continue; best[id] = { id, outcome: x.outcome, durationMs: x.durationInMs || 0, error: x.errorMessage || '', run: r.id }; }
+    return best;
+  }
+};
+async function handleMig(path, body) {
+  const c = body.conn || {}; if (!c.url || !/^https?:\/\//i.test(c.url)) return { ok: false, reason: 'Enter the organization URL, starting with https://' };
+  if (!c.project) return { ok: false, reason: 'Enter the project.' }; if (!c.token) return { ok: false, reason: 'Enter the access token.' };
+  try {
+    if (path === '/mig/ado/plans') return { ok: true, plans: await mig.plans(c) };
+    if (path === '/mig/ado/suites') return { ok: true, suites: await mig.suites(c, body.plan) };
+    if (path === '/mig/ado/fetch') return { ok: true, ...(await mig.fetch(c, body.plan, body.suites)) };
+    if (path === '/mig/ado/results') return { ok: true, results: await mig.results(c, body.plan) };
+  } catch (e) { return { ok: false, reason: e.message }; }
+  return { ok: false, reason: 'Unknown request' };
+}
+module.exports = { handleMig, handle, _test: { ado, jira, storyFrom, strip, adf } };

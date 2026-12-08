@@ -10,7 +10,8 @@ Read RELEASING.md. Its rules are mandatory:
 
 ## Code conventions
 
-- The app is one HTML file built by `b/build.py` from `b/base.html` plus `b/ext18.js`, `b/ext19.js`, `b/ext20.js`, `b/ext22.js` and `b/ext20.css`.
+- The app is one HTML file built by `b/build.py` from `b/base.html` plus `b/ext18.js`, `b/ext19.js`, `b/ext20.js`, `b/ext22.js`, `b/ext23.js` and `b/ext20.css`.
+  - `b/rsat2avo/` is the migration engine copied from the rsat2avo repository; `build.py` bundles it for the browser. Change rules in rsat2avo first, then copy them here.
   - Later function declarations override earlier ones.
   - To wrap an existing function, rename the original in `build.py` (for example `foo` → `fooBase`). Never use `const fooBase=foo`, because hoisting makes it recurse.
 - New CSS classes must carry a unique prefix (Execute uses `x…`, the dashboard uses `d…`). A collision with a base class once broke the Record dialog in Author.

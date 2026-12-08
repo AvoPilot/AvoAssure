@@ -27,6 +27,7 @@ Version 1.0.0 is the approved baseline. Every later change follows these rules, 
 | 4 | Execute end to end | Folders, lists, preflight and a real run against the D365 mock, then the report |
 | 5 | Insights dashboard | Dashboard widgets and prompt-built widgets render with no errors |
 | – | RSAT migration import | A package made by rsat2avo imports through Author › Import JSON (preview, ready-only option), derived test cases become data rows, outputs link up, re-importing doesn't copy, one execution list per suite, and the pilot suite runs green on the D365 test page |
+| – | Migrate workspace | Next to Knowledge Hub: the tool list, RSAT from an uploaded zip and from Azure DevOps (stand-in, through the live recorder; wrong token refused, token never saved), plain-language findings, ready-only import, an in-app pilot run on the D365 test page compared with RSAT's results from Azure DevOps and from a CSV, and the report downloads |
 
 Run them locally with `npm install`, `npx playwright install chromium`, then `./run_regression.sh`.
 

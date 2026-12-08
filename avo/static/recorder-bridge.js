@@ -501,6 +501,7 @@ const server = MODE !== 'server' ? null : http.createServer(async (req, res) => 
       case '/probe': out = await serial(async () => { const r = await resolve(body.target || {}, Math.max(300, Math.min(5000, body.timeoutMs || 1500)), !!body.read); return { ok: true, found: !!r, expr: r && r.expr }; }); break;
       case '/shot': out = { ok: true, shot: page ? await shot() : null }; break;
       case '/stop': out = await serial(() => stop(body)); break;
+      case '/mig/ado/plans': case '/mig/ado/suites': case '/mig/ado/fetch': case '/mig/ado/results': out = INTEG && INTEG.handleMig ? await INTEG.handleMig(url.pathname, body) : { ok: false, reason: 'integrations.js next to recorder-bridge.js is out of date' }; break;
       case '/int/test': case '/int/list': case '/int/expand': case '/int/publish': out = INTEG ? await INTEG.handle(url.pathname, body) : { ok: false, reason: 'integrations.js is missing next to recorder-bridge.js' }; break;
       case '/clear': out = await serial(async () => {
         try { if (fs.existsSync(STATE_FILE)) fs.unlinkSync(STATE_FILE); } catch (e) { }

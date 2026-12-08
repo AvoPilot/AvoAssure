@@ -1,0 +1,3 @@
+Test Case ID,Title,Outcome,Duration,Error Message
+2547,Create sales order,Passed,00:01:42,
+2549,Create sales order - large quantity,Passed,00:01:51,
