@@ -26,6 +26,7 @@ Version 1.0.0 is the approved baseline. Every later change follows these rules, 
 | 3 | Every screen, Avo Assure build | The same for the branded build |
 | 4 | Execute end to end | Folders, lists, preflight and a real run against the D365 mock, then the report |
 | 5 | Insights dashboard | Dashboard widgets and prompt-built widgets render with no errors |
+| – | RSAT migration import | A package made by rsat2avo imports through Author › Import JSON (preview, ready-only option), derived test cases become data rows, outputs link up, re-importing doesn't copy, one execution list per suite, and the pilot suite runs green on the D365 test page |
 
 Run them locally with `npm install`, `npx playwright install chromium`, then `./run_regression.sh`.
 

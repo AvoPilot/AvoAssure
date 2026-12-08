@@ -1,0 +1,1567 @@
+{
+ "format": "avo-migration",
+ "version": 1,
+ "generator": "rsat2avo 0.1.0",
+ "createdAt": "2026-12-08T07:19:56.328Z",
+ "source": {
+  "tool": "RSAT",
+  "input": "/home/claude/rsat2avo/samples/o2c",
+  "manifest": null
+ },
+ "defaults": {
+  "testUser": "admin@contoso.com",
+  "company": "USMF"
+ },
+ "outputs": {
+  "SalesCreateOrder_SalesTable_SalesId_85_Copy": "Sales order"
+ },
+ "suites": [
+  {
+   "name": "Pilot - Sales order entry",
+   "cases": [
+    "ado:2547",
+    "ado:2549"
+   ]
+  },
+  {
+   "name": "Order to cash regression",
+   "cases": [
+    "ado:2547",
+    "ado:2548",
+    "ado:2550",
+    "ado:2551"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "key": "ado:2547",
+   "adoId": "2547",
+   "title": "Create sales order",
+   "recording": "Create sales order",
+   "company": "USMF",
+   "testUser": "admin@contoso.com",
+   "playbackOrder": 1,
+   "derivedFrom": null,
+   "status": "ok",
+   "issues": [],
+   "groups": [
+    {
+     "name": "Open the sales orders",
+     "desc": "",
+     "steps": [
+      {
+       "n": 1,
+       "action": "Go to Sales and marketing > Sales orders > All sales orders.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Navigate",
+         "val": "Sales and marketing > Sales orders > All sales orders [mi=SalesTableListPage]"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 2,
+       "action": "Click New.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "New",
+          "type": "button",
+          "ctl": "SystemDefinedNewButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedNewButton\\\"]\").first()",
+          "screen": "SalesTableListPage",
+          "section": "Open the sales orders"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Create the order",
+     "desc": "",
+     "steps": [
+      {
+       "n": 3,
+       "action": "In the Customer account field, enter or select a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Select",
+         "el": {
+          "name": "Customer account",
+          "type": "lookup",
+          "ctl": "SalesTable_CustAccount",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_CustAccount\\\"] input, input[name=\\\"SalesTable_CustAccount\\\"]\").first()",
+          "screen": "SalesCreateOrder",
+          "section": "Create the order"
+         },
+         "col": "Customer account",
+         "example": "US-001"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 4,
+       "action": "Click OK.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "OK",
+          "type": "button",
+          "ctl": "OK",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"OK\\\"]\").first()",
+          "screen": "SalesCreateOrder",
+          "section": "Create the order"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 5,
+       "action": "Note the value in the Sales order field to reference later {{SalesCreateOrder_SalesTable_SalesId_85_Copy}}",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Extract",
+         "el": {
+          "name": "Sales order",
+          "type": "label",
+          "ctl": "SalesTable_SalesId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_SalesId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "out": "Sales order"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 6,
+       "action": "In the Item number field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Item number",
+          "type": "textbox",
+          "ctl": "SalesLine_ItemId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesLine_ItemId\\\"] input, input[name=\\\"SalesLine_ItemId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Item number",
+         "example": "D0001"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 7,
+       "action": "In the Quantity field, enter a number.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Quantity",
+          "type": "textbox",
+          "ctl": "SalesLine_SalesQty",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesLine_SalesQty\\\"] input, input[name=\\\"SalesLine_SalesQty\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Quantity",
+         "example": "2"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 8,
+       "action": "In the Site field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Site",
+          "type": "textbox",
+          "ctl": "InventoryDimensionsGrid_InventSiteId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"InventoryDimensionsGrid_InventSiteId\\\"] input, input[name=\\\"InventoryDimensionsGrid_InventSiteId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Site",
+         "example": "1"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 9,
+       "action": "In the Warehouse field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Warehouse",
+          "type": "textbox",
+          "ctl": "InventoryDimensionsGrid_InventLocationId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"InventoryDimensionsGrid_InventLocationId\\\"] input, input[name=\\\"InventoryDimensionsGrid_InventLocationId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Warehouse",
+         "example": "11"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 10,
+       "action": "Click Save.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Save",
+          "type": "button",
+          "ctl": "SystemDefinedSaveButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedSaveButton\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 11,
+       "action": "Validate that the value for Sales order status is 'Open order'.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Sales order status",
+          "type": "label",
+          "ctl": "SalesTable_SalesStatus",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_SalesStatus\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "val": "Open order"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    }
+   ],
+   "data": {
+    "Customer account": "US-001",
+    "Item number": "D0001",
+    "Quantity": "2",
+    "Site": "1",
+    "Warehouse": "11"
+   },
+   "uses": [],
+   "makes": [
+    "Sales order"
+   ],
+   "patterns": [
+    {
+     "key": "MenuItem",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · ReferenceGroup",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Copy · String",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Real",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Validate · ComboBox",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    }
+   ],
+   "steps": 11
+  },
+  {
+   "key": "ado:2548",
+   "adoId": "2548",
+   "title": "Find sales order",
+   "recording": "Find sales order",
+   "company": "USMF",
+   "testUser": "admin@contoso.com",
+   "playbackOrder": 3,
+   "derivedFrom": null,
+   "status": "check",
+   "issues": [
+    {
+     "level": "check",
+     "msg": "Grid filter on “Sales order” (operator Is): Avo types into the list’s filter box. Check it in a first run.",
+     "step": 2,
+     "rsat": "Enter a filter value of \"SO-0001\" on the \"Sales order\" field using the \"is exactly\" filter operator.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "Selects the first line of the filtered list. Check it in a first run.",
+     "step": 3,
+     "rsat": "In the list, find and select the desired record.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "Opens the record from the selected line. Check it in a first run.",
+     "step": 4,
+     "rsat": "In the list, click the link in the selected row.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "Closing the page becomes a click on Close. Check it in a first run.",
+     "step": 6,
+     "rsat": "Close the page.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "RSAT checks the Infolog message (Contains); Avo checks that the message bar shows this text. Check it in a first run.",
+     "step": null,
+     "rsat": "",
+     "cause": "setup"
+    }
+   ],
+   "groups": [
+    {
+     "name": "Find the order",
+     "desc": "",
+     "steps": [
+      {
+       "n": 1,
+       "action": "Go to Sales and marketing > Sales orders > All sales orders.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Navigate",
+         "val": "Sales and marketing > Sales orders > All sales orders [mi=SalesTableListPage]"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 2,
+       "action": "Enter a filter value of \"SO-0001\" on the \"Sales order\" field using the \"is exactly\" filter operator.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Filter Sales order",
+          "type": "textbox",
+          "ctl": "",
+          "expr": "",
+          "screen": "SalesTableListPage",
+          "section": "Find the order"
+         },
+         "val": "{{Sales order}}"
+        },
+        {
+         "a": "Press",
+         "val": "Enter"
+        }
+       ],
+       "level": "check",
+       "why": "Grid filter on “Sales order” (operator Is): Avo types into the list’s filter box. Check it in a first run.",
+       "cause": "rule"
+      },
+      {
+       "n": 3,
+       "action": "In the list, find and select the desired record.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "First line in the list",
+          "type": "button",
+          "ctl": "Grid",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"Grid\\\"] [role=\\\"row\\\"]\").nth(1)",
+          "screen": "SalesTableListPage",
+          "section": "Find the order"
+         }
+        }
+       ],
+       "level": "check",
+       "why": "Selects the first line of the filtered list. Check it in a first run.",
+       "cause": "rule"
+      },
+      {
+       "n": 4,
+       "action": "In the list, click the link in the selected row.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Link in the selected line",
+          "type": "link",
+          "ctl": "Grid",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"Grid\\\"] [aria-selected=\\\"true\\\"] a, [data-dyn-controlname=\\\"Grid\\\"] [role=\\\"row\\\"] a\").first()",
+          "screen": "SalesTableListPage",
+          "section": "Find the order"
+         }
+        }
+       ],
+       "level": "check",
+       "why": "Opens the record from the selected line. Check it in a first run.",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Check the order",
+     "desc": "",
+     "steps": [
+      {
+       "n": 5,
+       "action": "Validate that the value for Sales order status is 'Open order'.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Sales order status",
+          "type": "label",
+          "ctl": "SalesTable_SalesStatus",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_SalesStatus\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Check the order"
+         },
+         "val": "Open order"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 6,
+       "action": "Close the page.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Close",
+          "type": "button",
+          "ctl": "SystemDefinedCloseButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedCloseButton\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Check the order"
+         }
+        }
+       ],
+       "level": "check",
+       "why": "Closing the page becomes a click on Close. Check it in a first run.",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Messages",
+     "desc": "",
+     "steps": [
+      {
+       "n": null,
+       "action": "Message contains: Sales order {{SalesCreateOrder_SalesTable_SalesId_85_Copy}} is open",
+       "expected": "Sales order {{SalesCreateOrder_SalesTable_SalesId_85_Copy}} is open",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Message bar",
+          "type": "label",
+          "ctl": "",
+          "expr": "page.locator(\".messageBar-message, [role=\\\"alert\\\"]\").first()",
+          "screen": "Application",
+          "section": "Messages"
+         },
+         "val": "Sales order {{Sales order}} is open"
+        }
+       ],
+       "level": "check",
+       "why": "RSAT checks the Infolog message (Contains); Avo checks that the message bar shows this text. Check it in a first run."
+      }
+     ]
+    }
+   ],
+   "data": {},
+   "uses": [
+    "Sales order"
+   ],
+   "makes": [],
+   "patterns": [
+    {
+     "key": "MenuItem",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:ApplyFiltersForTaskRecorder · FilterManager",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Command:ChangeSelectedIndexInCache · Grid",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Command:NavigationAction · Grid",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Property:Validate · ComboBox",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:RequestClose",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    }
+   ],
+   "steps": 6
+  },
+  {
+   "key": "ado:2549",
+   "adoId": "2549",
+   "title": "Create sales order – large quantity",
+   "recording": "Create sales order",
+   "company": "USMF",
+   "testUser": "admin@contoso.com",
+   "playbackOrder": 2,
+   "derivedFrom": "ado:2547",
+   "status": "ok",
+   "issues": [],
+   "groups": [
+    {
+     "name": "Open the sales orders",
+     "desc": "",
+     "steps": [
+      {
+       "n": 1,
+       "action": "Go to Sales and marketing > Sales orders > All sales orders.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Navigate",
+         "val": "Sales and marketing > Sales orders > All sales orders [mi=SalesTableListPage]"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 2,
+       "action": "Click New.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "New",
+          "type": "button",
+          "ctl": "SystemDefinedNewButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedNewButton\\\"]\").first()",
+          "screen": "SalesTableListPage",
+          "section": "Open the sales orders"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Create the order",
+     "desc": "",
+     "steps": [
+      {
+       "n": 3,
+       "action": "In the Customer account field, enter or select a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Select",
+         "el": {
+          "name": "Customer account",
+          "type": "lookup",
+          "ctl": "SalesTable_CustAccount",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_CustAccount\\\"] input, input[name=\\\"SalesTable_CustAccount\\\"]\").first()",
+          "screen": "SalesCreateOrder",
+          "section": "Create the order"
+         },
+         "col": "Customer account",
+         "example": "US-004"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 4,
+       "action": "Click OK.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "OK",
+          "type": "button",
+          "ctl": "OK",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"OK\\\"]\").first()",
+          "screen": "SalesCreateOrder",
+          "section": "Create the order"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 5,
+       "action": "Note the value in the Sales order field to reference later {{SalesCreateOrder_SalesTable_SalesId_85_Copy}}",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Extract",
+         "el": {
+          "name": "Sales order",
+          "type": "label",
+          "ctl": "SalesTable_SalesId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_SalesId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "out": "Sales order"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 6,
+       "action": "In the Item number field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Item number",
+          "type": "textbox",
+          "ctl": "SalesLine_ItemId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesLine_ItemId\\\"] input, input[name=\\\"SalesLine_ItemId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Item number",
+         "example": "D0003"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 7,
+       "action": "In the Quantity field, enter a number.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Quantity",
+          "type": "textbox",
+          "ctl": "SalesLine_SalesQty",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesLine_SalesQty\\\"] input, input[name=\\\"SalesLine_SalesQty\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Quantity",
+         "example": "250"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 8,
+       "action": "In the Site field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Site",
+          "type": "textbox",
+          "ctl": "InventoryDimensionsGrid_InventSiteId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"InventoryDimensionsGrid_InventSiteId\\\"] input, input[name=\\\"InventoryDimensionsGrid_InventSiteId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Site",
+         "example": "2"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 9,
+       "action": "In the Warehouse field, type a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Warehouse",
+          "type": "textbox",
+          "ctl": "InventoryDimensionsGrid_InventLocationId",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"InventoryDimensionsGrid_InventLocationId\\\"] input, input[name=\\\"InventoryDimensionsGrid_InventLocationId\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "col": "Warehouse",
+         "example": "21"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 10,
+       "action": "Click Save.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Save",
+          "type": "button",
+          "ctl": "SystemDefinedSaveButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedSaveButton\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 11,
+       "action": "Validate that the value for Sales order status is 'Open order'.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Sales order status",
+          "type": "label",
+          "ctl": "SalesTable_SalesStatus",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SalesTable_SalesStatus\\\"]\").first()",
+          "screen": "SalesTable",
+          "section": "Create the order"
+         },
+         "val": "Open order"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    }
+   ],
+   "data": {
+    "Customer account": "US-004",
+    "Item number": "D0003",
+    "Quantity": "250",
+    "Site": "2",
+    "Warehouse": "21"
+   },
+   "uses": [],
+   "makes": [
+    "Sales order"
+   ],
+   "patterns": [
+    {
+     "key": "MenuItem",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · ReferenceGroup",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Copy · String",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Real",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Input",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Validate · ComboBox",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    }
+   ],
+   "steps": 11
+  },
+  {
+   "key": "ado:2550",
+   "adoId": "2550",
+   "title": "Confirm purchase order",
+   "recording": "Confirm purchase order",
+   "company": "USMF",
+   "testUser": "buyer@contoso.com",
+   "playbackOrder": 4,
+   "derivedFrom": null,
+   "status": "attention",
+   "issues": [
+    {
+     "level": "attention",
+     "msg": "RSAT selected line 4 of the list by position, which depends on the data. Filter the list to the record first (RSAT best practice), then select it.",
+     "step": 2,
+     "rsat": "In the list, find and select the desired record.",
+     "cause": "recording"
+    },
+    {
+     "level": "check",
+     "msg": "Opens the record from the selected line. Check it in a first run.",
+     "step": 3,
+     "rsat": "In the list, click the link in the selected row.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "The Edit shortcut becomes a click on Edit. Check it in a first run.",
+     "step": 5,
+     "rsat": "Use the shortcut for switching to View or Edit mode.",
+     "cause": "rule"
+    },
+    {
+     "level": "attention",
+     "msg": "Excel formula “=TEXT(TODAY()+30,\"mm/dd/yyyy\")” has no equivalent in Avo Assure. Work out the value or add a step that computes it.",
+     "step": 7,
+     "rsat": "In the Delivery date field, enter a date.",
+     "cause": "data"
+    },
+    {
+     "level": "attention",
+     "msg": "“Mode of delivery” was picked by its position in the lookup list. Give the value to select (best practice in RSAT too).",
+     "step": 8,
+     "rsat": "In the Mode of delivery field, enter or select a value.",
+     "cause": "recording"
+    },
+    {
+     "level": "check",
+     "msg": "Grid line 2: the locator points at the first matching line; check it in a first run.",
+     "step": 11,
+     "rsat": "In the Quantity field, enter a number.",
+     "cause": "rule"
+    },
+    {
+     "level": "attention",
+     "msg": "RSAT checks this value with the “>” operator; Avo Assure’s Verify checks that the value is shown. Decide how to check it.",
+     "step": 13,
+     "rsat": "Validate that the value for Total available is '411.0000000000000000'.",
+     "cause": "data"
+    },
+    {
+     "level": "attention",
+     "msg": "No rule yet for “SelectForAdd” on a Grid. Record this step in Avo Assure, or tell the migration team so a rule can be added.",
+     "step": 15,
+     "rsat": "Select Grid to add a field to it.",
+     "cause": "rule"
+    },
+    {
+     "level": "check",
+     "msg": "RSAT checks the Infolog message (Equals); Avo checks that the message bar shows this text. Check it in a first run.",
+     "step": null,
+     "rsat": "",
+     "cause": "setup"
+    },
+    {
+     "level": "check",
+     "msg": "RSAT runs this test as buyer@contoso.com, not admin@contoso.com like most tests. Give it an Avo Assure environment for that user, or one with the same security roles.",
+     "step": null,
+     "rsat": "",
+     "cause": "setup"
+    },
+    {
+     "level": "attention",
+     "msg": "Uses {{PurchCreateOrder_PurchTable_PurchId_86_Copy}}, which no test case in this migration saves. Add the test case that copies it, or give the value as data.",
+     "step": null
+    }
+   ],
+   "groups": [
+    {
+     "name": "Find the purchase order",
+     "desc": "",
+     "steps": [
+      {
+       "n": 1,
+       "action": "Go to Procurement and sourcing > Purchase orders > All purchase orders.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Navigate",
+         "val": "Procurement and sourcing > Purchase orders > All purchase orders [mi=PurchTableListPage]"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 2,
+       "action": "In the list, find and select the desired record.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Review",
+         "val": "Select a line in the list: RSAT selected line 4 by position"
+        }
+       ],
+       "level": "attention",
+       "why": "RSAT selected line 4 of the list by position, which depends on the data. Filter the list to the record first (RSAT best practice), then select it.",
+       "cause": "recording"
+      },
+      {
+       "n": 3,
+       "action": "In the list, click the link in the selected row.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Link in the selected line",
+          "type": "link",
+          "ctl": "Grid",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"Grid\\\"] [aria-selected=\\\"true\\\"] a, [data-dyn-controlname=\\\"Grid\\\"] [role=\\\"row\\\"] a\").first()",
+          "screen": "PurchTableListPage",
+          "section": "Find the purchase order"
+         }
+        }
+       ],
+       "level": "check",
+       "why": "Opens the record from the selected line. Check it in a first run.",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Change delivery",
+     "desc": "The delivery date must fall inside the open period.",
+     "steps": [
+      {
+       "n": 5,
+       "action": "Use the shortcut for switching to View or Edit mode.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Edit",
+          "type": "button",
+          "ctl": "SystemDefinedViewEditButton",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"SystemDefinedViewEditButton\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         }
+        }
+       ],
+       "level": "check",
+       "why": "The Edit shortcut becomes a click on Edit. Check it in a first run.",
+       "cause": "rule"
+      },
+      {
+       "n": 6,
+       "action": "On the Action Pane, click Purchase.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Purchase",
+          "type": "tab",
+          "ctl": "PurchaseTab",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"PurchaseTab\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 7,
+       "action": "In the Delivery date field, enter a date.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Delivery date",
+          "type": "textbox",
+          "ctl": "PurchTable_DeliveryDate",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"PurchTable_DeliveryDate\\\"] input, input[name=\\\"PurchTable_DeliveryDate\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         },
+         "col": "Delivery date",
+         "example": "=TEXT(TODAY()+30,\"mm/dd/yyyy\")"
+        }
+       ],
+       "level": "attention",
+       "why": "Excel formula “=TEXT(TODAY()+30,\"mm/dd/yyyy\")” has no equivalent in Avo Assure. Work out the value or add a step that computes it.",
+       "cause": "data"
+      },
+      {
+       "n": 8,
+       "action": "In the Mode of delivery field, enter or select a value.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Review",
+         "val": "Pick a value in “Mode of delivery”: RSAT picked line 2 of the lookup list by position, not by value"
+        }
+       ],
+       "level": "attention",
+       "why": "“Mode of delivery” was picked by its position in the lookup list. Give the value to select (best practice in RSAT too).",
+       "cause": "recording"
+      },
+      {
+       "n": 11,
+       "action": "In the Quantity field, enter a number.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Enter",
+         "el": {
+          "name": "Quantity",
+          "type": "textbox",
+          "ctl": "PurchLine_PurchQty",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"PurchLine_PurchQty\\\"] input, input[name=\\\"PurchLine_PurchQty\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         },
+         "col": "Quantity",
+         "example": "12"
+        }
+       ],
+       "level": "check",
+       "why": "Grid line 2: the locator points at the first matching line; check it in a first run.",
+       "cause": "rule"
+      },
+      {
+       "n": 12,
+       "action": "In the Print confirmation field, select the check box.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Select",
+         "el": {
+          "name": "Print confirmation",
+          "type": "checkbox",
+          "ctl": "PurchParmTable_Printout",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"PurchParmTable_Printout\\\"] [role=\\\"checkbox\\\"], [data-dyn-controlname=\\\"PurchParmTable_Printout\\\"] input[type=\\\"checkbox\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         },
+         "val": "checked"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 13,
+       "action": "Validate that the value for Total available is '411.0000000000000000'.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Total available",
+          "type": "label",
+          "ctl": "InventOnhand_AvailPhysical",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"InventOnhand_AvailPhysical\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Change delivery"
+         },
+         "val": "0"
+        }
+       ],
+       "level": "attention",
+       "why": "RSAT checks this value with the “>” operator; Avo Assure’s Verify checks that the value is shown. Decide how to check it.",
+       "cause": "data"
+      }
+     ]
+    },
+    {
+     "name": "Confirm",
+     "desc": "",
+     "steps": [
+      {
+       "n": 14,
+       "action": "Click Confirm.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Confirm",
+          "type": "button",
+          "ctl": "PurchFormLetter_PurchOrderJournal",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"PurchFormLetter_PurchOrderJournal\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Confirm"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 15,
+       "action": "Select Grid to add a field to it.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Review",
+         "val": "Select Grid to add a field to it."
+        }
+       ],
+       "level": "attention",
+       "why": "No rule yet for “SelectForAdd” on a Grid. Record this step in Avo Assure, or tell the migration team so a rule can be added.",
+       "cause": "rule"
+      },
+      {
+       "n": 16,
+       "action": "Click Yes.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Yes",
+          "type": "button",
+          "ctl": "Yes",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"Yes\\\"]\").first()",
+          "screen": "PurchTable",
+          "section": "Confirm"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    },
+    {
+     "name": "Messages",
+     "desc": "",
+     "steps": [
+      {
+       "n": null,
+       "action": "Message is: Purchase order {{PurchCreateOrder_PurchTable_PurchId_86_Copy}} has been confirmed",
+       "expected": "Purchase order {{PurchCreateOrder_PurchTable_PurchId_86_Copy}} has been confirmed",
+       "ir": [
+        {
+         "a": "Verify",
+         "el": {
+          "name": "Message bar",
+          "type": "label",
+          "ctl": "",
+          "expr": "page.locator(\".messageBar-message, [role=\\\"alert\\\"]\").first()",
+          "screen": "Application",
+          "section": "Messages"
+         },
+         "val": "Purchase order {{PurchCreateOrder_PurchTable_PurchId_86_Copy}} has been confirmed"
+        }
+       ],
+       "level": "check",
+       "why": "RSAT checks the Infolog message (Equals); Avo checks that the message bar shows this text. Check it in a first run."
+      }
+     ]
+    }
+   ],
+   "data": {
+    "Delivery date": "=TEXT(TODAY()+30,\"mm/dd/yyyy\")",
+    "Quantity": "12",
+    "Print confirmation": "Yes"
+   },
+   "uses": [
+    "PurchCreateOrder_PurchTable_PurchId_86_Copy"
+   ],
+   "makes": [],
+   "patterns": [
+    {
+     "key": "MenuItem",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:ChangeSelectedIndexInCache · Grid",
+     "level": "ok",
+     "cause": "recording",
+     "stepLevel": "attention"
+    },
+    {
+     "key": "Command:NavigationAction · Grid",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Info",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:ExecuteShortcuts",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Command:TabShown · AppBarTab",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Date",
+     "level": "ok",
+     "cause": "data",
+     "stepLevel": "attention"
+    },
+    {
+     "key": "Command:RequestPopup · Input",
+     "level": "ok",
+     "cause": "recording",
+     "stepLevel": "attention"
+    },
+    {
+     "key": "Command:ChangeSelectedIndexInCache · Grid",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:ResolveChanges · ReferenceGroup",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Input · Real",
+     "level": "check",
+     "cause": "rule",
+     "stepLevel": "check"
+    },
+    {
+     "key": "Property:Input · CheckBox",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Property:Validate · Real",
+     "level": "ok",
+     "cause": "data",
+     "stepLevel": "attention"
+    },
+    {
+     "key": "Command:Click · MenuItemButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:SelectForAdd · Grid",
+     "level": "attention",
+     "cause": "rule",
+     "stepLevel": "attention"
+    },
+    {
+     "key": "Command:Click · CommandButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    }
+   ],
+   "steps": 16
+  },
+  {
+   "key": "ado:2551",
+   "adoId": "2551",
+   "title": "Release production order",
+   "recording": "Release production order",
+   "company": "",
+   "testUser": "",
+   "playbackOrder": null,
+   "derivedFrom": null,
+   "status": "attention",
+   "issues": [
+    {
+     "level": "attention",
+     "msg": "The parameter file is in the pre-2.0 format. In RSAT, run Generate › Upgrade parameter files, then convert again.",
+     "step": null,
+     "rsat": "",
+     "cause": "setup"
+    }
+   ],
+   "groups": [
+    {
+     "name": "Release",
+     "desc": "",
+     "steps": [
+      {
+       "n": 1,
+       "action": "Go to Production control > Production orders > All production orders.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Navigate",
+         "val": "Production control > Production orders > All production orders [mi=ProdTableListPage]"
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      },
+      {
+       "n": 2,
+       "action": "Click Release.",
+       "expected": "",
+       "ir": [
+        {
+         "a": "Click",
+         "el": {
+          "name": "Release",
+          "type": "button",
+          "ctl": "ButtonRelease",
+          "expr": "page.locator(\"[data-dyn-controlname=\\\"ButtonRelease\\\"]\").first()",
+          "screen": "ProdTableListPage",
+          "section": "Release"
+         }
+        }
+       ],
+       "level": "ok",
+       "why": "",
+       "cause": "rule"
+      }
+     ]
+    }
+   ],
+   "data": {},
+   "uses": [],
+   "makes": [],
+   "patterns": [
+    {
+     "key": "MenuItem",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    },
+    {
+     "key": "Command:Click · MenuItemButton",
+     "level": "ok",
+     "cause": "rule",
+     "stepLevel": "ok"
+    }
+   ],
+   "steps": 2
+  }
+ ],
+ "summary": {
+  "cases": 5,
+  "derived": 1,
+  "ready": 2,
+  "check": 1,
+  "attention": 2,
+  "steps": 34,
+  "stepsReady": 20,
+  "stepsCheck": 9,
+  "stepsAttention": 5
+ },
+ "problems": []
+}

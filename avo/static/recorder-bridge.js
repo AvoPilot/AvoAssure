@@ -229,11 +229,13 @@ async function findExact(name, ms) {
   }
 }
 async function navigatePath(v) {
+  /* "Menu > Path > Page [mi=MenuItemName]": D365 opens the menu item directly (RSAT migrations carry it) */
+  const mim = /\s*\[mi=([\w.]+)\]\s*$/.exec(v); const forcedMi = mim && mim[1]; if (mim) v = v.slice(0, mim.index);
   const parts = v.split(/\s*>\s*/).filter(Boolean); const leaf = parts[parts.length - 1]; const done = [];
   await settle(3000);
   const url = page.url(); const isD365 = /dynamics\.com|\/\?cmp=|mi=/i.test(url);
   /* 1. D365: known pages open directly by menu item */
-  if (isD365) { const mi = D365_MI[leaf.toLowerCase()];
+  if (isD365) { const mi = forcedMi || D365_MI[leaf.toLowerCase()];
     if (mi) { try { const u = new URL(url); u.search = ''; const cmp = new URL(url).searchParams.get('cmp'); u.searchParams.set('cmp', cmp || ''); if (!cmp) u.searchParams.delete('cmp'); u.searchParams.set('mi', mi);
       await page.goto(u.toString(), { waitUntil: 'domcontentloaded' }); try { await page.waitForLoadState('networkidle', { timeout: 8000 }); } catch (e) { } await settle(4000); lastClick = null; return { ok: true, how: 'page address (' + mi + ')' }; } catch (e) { } } }
   /* 2. the application's page search (D365 “Search for a page”) */

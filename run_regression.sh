@@ -17,5 +17,6 @@ check "2. Every screen loads without errors (pAIlot build)" "ERRORS \[\]"  val.j
 check "3. Every screen loads without errors (Avo Assure)"  "ERRORS \[\]"  valavo.js
 check "4. Execute end to end on the D365 mock"             "LISTS"        exec2.js
 check "5. Insights dashboard"                              "errors none"  dd2.js
-if [ $fail = 0 ]; then echo "ALL 5 CHECKS PASSED"; else echo "REGRESSION FOUND: do not merge or release"; fi
+check "RSAT migration import and pilot run"                 "RSAT IMPORT OK" rsatimport.js
+if [ $fail = 0 ]; then echo "ALL CHECKS PASSED"; else echo "REGRESSION FOUND: do not merge or release"; fi
 exit $fail

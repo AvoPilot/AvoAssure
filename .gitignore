@@ -13,3 +13,4 @@ node_modules/
 avo/static/recordings/
 *.bak.js
 __pycache__/
+t/rsat_avo_results.json
