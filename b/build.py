@@ -59,6 +59,7 @@ R("function viewHub(){let h=viewHubBase();const ids=Object.keys(PACKS);","functi
 R("const tabs=[['standard','layers','Standard'],['org','user','Organization'],['project','grid','Projects'],['specs','docs','Specs library']];","const tabs=hubTabs24([['standard','layers','Standard'],['org','user','Organization'],['project','grid','Projects'],['specs','docs','Specs library']]);")
 R("${APPLIST.map(a=>`<label class=\"msopt\">","${appsShown().map(a=>`<label class=\"msopt\">")
 R("function mgTool(){const g=st=>MG_TOOLS","function mgToolBase23(){const g=st=>MG_TOOLS")
+R("env:xEnvVars(w,L)},20000)","env:xEnvVars(w,L),reuseSignIn:!!cfg.reuseSignIn},20000)")
 R("${ico('layers',14)} Infor SyteLine, D365, SAP and more","${ico('layers',14)} ${edAll()?'Infor SyteLine, D365, SAP and more':'Dynamics 365 Finance & Operations and CE'}")
 open(os.path.join(ROOT,'b/pailot.html'),'w').write(s)
 m=re.search(r'<script>([\s\S]*)</script>\s*</body>',s); open(os.path.join(ROOT,'b/a.js'),'w').write(m.group(1))

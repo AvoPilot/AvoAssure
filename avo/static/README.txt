@@ -11,6 +11,7 @@ What is in this folder
   Start Live Recorder.bat      Installs (first time) and starts the live recorder
   recorder-bridge.js           The live recorder: runs steps in a real browser
   integrations.js              Connections to Azure DevOps, Jira, Zephyr Scale and Xray (used by the live recorder)
+  d365live.js                  Live Dynamics 365 discovery and Microsoft release notes for the Fit Check (used by the live recorder)
   Record with Playwright.bat   Playwright's own recorder, for importing scripts
 
 How to start (Windows)

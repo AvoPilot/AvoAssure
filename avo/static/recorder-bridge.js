@@ -7,6 +7,7 @@
 'use strict';
 const http = require('http');
 let INTEG = null; try { INTEG = require('./integrations.js'); } catch (e) { }
+let D365L = null; try { D365L = require('./d365live.js'); } catch (e) { }
 const path = require('path');
 const fs = require('fs');
 
@@ -384,7 +385,7 @@ async function workerMain(jobFile, outFile) {
   save();
   try {
     browser = await launchFor(J.browser, J.headless !== false);
-    context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true, ...(J.reuseSignIn && fs.existsSync(STATE_FILE) ? { storageState: STATE_FILE } : {}) });
     await context.exposeBinding('__avoCapture', () => { }); await context.addInitScript(CAPTURE);
     page = await context.newPage(); context.on('page', p => { page = p; });
     for (let i = 0; i < J.job.plan.length; i++) {
@@ -422,7 +423,7 @@ function batchStart(b) {
   const id = String(b.runId || Date.now()).replace(/[^\w-]/g, ''); if (RUNS[id] && RUNS[id].state === 'running') return { ok: false, reason: 'That run is already going' };
   const dir = runDir(id); const browsers = (b.browsers && b.browsers.length ? b.browsers : ['chromium']);
   const jobs = []; (b.jobs || []).forEach(j => { const makes = (j.plan || []).filter(p => p.out).map(p => p.out); const needs = [...new Set((j.plan || []).flatMap(p => [...String(p.value || '').matchAll(/\{\{([^}]+)\}\}/g)].map(m => m[1].trim())))].filter(n => !makes.includes(n)); browsers.forEach(br => jobs.push({ ...j, makes, needs, key: j.id + '@' + br, browser: br, state: 'queued', attempt: 1 })); });
-  RUNS[id] = { id, dir, jobs, outputs: {}, workers: Math.max(1, Math.min(8, +b.workers || 1)), running: 0, procs: {}, state: 'running', onFailure: b.onFailure || 'continue', retries: Math.max(0, Math.min(3, b.retries === undefined ? 1 : +b.retries)), opts: { headless: b.headless !== false, verify: b.verify !== false, delayMs: b.delayMs, timeoutMs: b.timeoutMs, screenshots: b.screenshots || 'failures', env: b.env || {} }, startedAt: Date.now(), onDone: b.onDone };
+  RUNS[id] = { id, dir, jobs, outputs: {}, workers: Math.max(1, Math.min(8, +b.workers || 1)), running: 0, procs: {}, state: 'running', onFailure: b.onFailure || 'continue', retries: Math.max(0, Math.min(3, b.retries === undefined ? 1 : +b.retries)), opts: { headless: b.headless !== false, verify: b.verify !== false, delayMs: b.delayMs, timeoutMs: b.timeoutMs, screenshots: b.screenshots || 'failures', env: b.env || {}, reuseSignIn: !!b.reuseSignIn }, startedAt: Date.now(), onDone: b.onDone };
   pump(id); return { ok: true, runId: id, jobs: jobs.length };
 }
 function pump(id) {
@@ -501,6 +502,7 @@ const server = MODE !== 'server' ? null : http.createServer(async (req, res) => 
       case '/probe': out = await serial(async () => { const r = await resolve(body.target || {}, Math.max(300, Math.min(5000, body.timeoutMs || 1500)), !!body.read); return { ok: true, found: !!r, expr: r && r.expr }; }); break;
       case '/shot': out = { ok: true, shot: page ? await shot() : null }; break;
       case '/stop': out = await serial(() => stop(body)); break;
+      case '/d365/discover': case '/d365/notes': out = D365L ? await D365L.handleD365(url.pathname, body) : { ok: false, reason: 'd365live.js is missing next to recorder-bridge.js' }; break;
       case '/mig/ado/plans': case '/mig/ado/suites': case '/mig/ado/fetch': case '/mig/ado/results': out = INTEG && INTEG.handleMig ? await INTEG.handleMig(url.pathname, body) : { ok: false, reason: 'integrations.js next to recorder-bridge.js is out of date' }; break;
       case '/int/test': case '/int/list': case '/int/expand': case '/int/publish': out = INTEG ? await INTEG.handle(url.pathname, body) : { ok: false, reason: 'integrations.js is missing next to recorder-bridge.js' }; break;
       case '/clear': out = await serial(async () => {
