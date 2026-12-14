@@ -5,6 +5,7 @@ await p.route(/jszip/,r=>r.fulfill({path:ROOT+'/avo/static/jszip.min.js',content
 await p.goto('file://'+ROOT+'/b/pailot.html');await p.waitForTimeout(600);
 await p.click('[data-act="demo-user"] >> nth=0').catch(e=>console.log('du',e.message));await p.waitForTimeout(300);
 await p.fill('input[type=password]','pailot');await p.click('[data-act="login"]');await p.waitForTimeout(1500);
+await p.evaluate(()=>{if(typeof avoEdition==='function')avoEdition('all')});await p.waitForTimeout(200);
 
 const T=async(n)=>{console.log('---',n);console.log((await p.evaluate(()=>document.querySelector('main')?document.querySelector('main').innerText:document.body.innerText)).slice(0,2500))};
 await p.locator('input.field').first().fill('M3 customer order');

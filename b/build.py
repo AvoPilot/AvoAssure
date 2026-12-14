@@ -44,7 +44,7 @@ R("verify:settings().verify!==false,timeoutMs:","verify:settings().verify!==fals
 R("function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return `go to “${(s.val||'').split(/\\s*>\\s*/).pop()}”`;","function stepWords(w,s){const e=s.el&&elById(w,s.el);const n=e?e.name:'';if(s.a==='Navigate')return /^(https?:|\\$\\{)/.test(s.val||'')?`go to “${s.val}”`:`go to ${(s.val||'').split(/\\s*>\\s*/).map(x=>`“${x}”`).join(' › ')}`;")
 R("if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';","if(r.weak)p.note=(p.note?p.note+' · ':'')+'no visible change after the click';if(p.s.a==='Navigate'&&r.how)p.note=(p.note?p.note+' · ':'')+'reached by '+r.how;",2)
 R('function renderSide(){',"function renderSide(){document.body.classList.toggle('noside',st.view==='execute'||st.view==='insights'||st.view==='migrate');")
-ext=open(os.path.join(ROOT,'b/ext18.js')).read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open(os.path.join(ROOT,'b/ext19.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext20.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext22.js')).read()+'\n'+rsat_bundle()+'\n'+open(os.path.join(ROOT,'b/ext23.js')).read()
+ext=open(os.path.join(ROOT,'b/ext18.js')).read().replace('function clauseIR(c0,ctx,step){const c=c0','function clauseIRBase18(c0,ctx,step){const c=c0',1).replace('const clauseIRBase18=clauseIR;\n','')+'\n'+open(os.path.join(ROOT,'b/ext19.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext20.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext22.js')).read()+'\n'+rsat_bundle()+'\n'+open(os.path.join(ROOT,'b/ext23.js')).read()+'\n'+open(os.path.join(ROOT,'b/ext24.js')).read()
 # ext22: RSAT migration packages through Author's Import JSON
 R("async function importCases(w,file){try{const j=JSON.parse(await file.text());if(j.schema!=='pailot.testcases/1.0')throw 0;","async function importCasesBase22(w,file){try{const j=JSON.parse(await file.text());if(j.schema!=='pailot.testcases/1.0')throw 0;")
 R("function stepIssue(w,s){if(s.a==='Library')return null;\n  if(NEEDS_EL(s.a)&&!s.el&&!(s.a==='Click'&&s.val)","function stepIssueBase22(w,s){if(s.a==='Library')return null;\n  if(NEEDS_EL(s.a)&&!s.el&&!(s.a==='Click'&&s.val)")
@@ -52,7 +52,12 @@ R("function stepIssue(w,s){if(s.a==='Library')return null;\n  if(NEEDS_EL(s.a)&&
 R('<span>Knowledge Hub</span></button>','<span>Knowledge Hub</span></button>\n  <button class="hubbtn" id="migBtn" data-act="nav-migrate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><span>Migrate</span></button>')
 R('{create:viewCreate,hub:viewHub,plan:viewPlan,','{create:viewCreate,hub:viewHub,migrate:viewMigrate,plan:viewPlan,',2)
 R("document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');","document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');{const mb=document.getElementById('migBtn');if(mb)mb.classList.toggle('on',st.view==='migrate')}",2)
-R('</style>\n</head>',open(os.path.join(ROOT,'b/ext20.css')).read()+'\n</style>\n</head>')
+R('</style>\n</head>',open(os.path.join(ROOT,'b/ext20.css')).read()+'\n'+open(os.path.join(ROOT,'b/ext24.css')).read()+'\n</style>\n</head>')
 R("/* ---------- boot ---------- */",ext+"\n/* ---------- boot ---------- */")
+# ext24: Dynamics 365 engine and the D365 edition
+R("function viewHub(){let h=viewHubBase();const ids=Object.keys(PACKS);","function viewHubPacks24(){let h=viewHubBase();const ids=Object.keys(PACKS);")
+R("const tabs=[['standard','layers','Standard'],['org','user','Organization'],['project','grid','Projects'],['specs','docs','Specs library']];","const tabs=hubTabs24([['standard','layers','Standard'],['org','user','Organization'],['project','grid','Projects'],['specs','docs','Specs library']]);")
+R("${APPLIST.map(a=>`<label class=\"msopt\">","${appsShown().map(a=>`<label class=\"msopt\">")
+R("function mgTool(){const g=st=>MG_TOOLS","function mgToolBase23(){const g=st=>MG_TOOLS")
 open(os.path.join(ROOT,'b/pailot.html'),'w').write(s)
 m=re.search(r'<script>([\s\S]*)</script>\s*</body>',s); open(os.path.join(ROOT,'b/a.js'),'w').write(m.group(1))
