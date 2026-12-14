@@ -27,12 +27,13 @@ const { chromium } = require('playwright');
   await p.click('[data-act="nav-hub"]'); await p.waitForTimeout(300);
   const tabs = await p.$$eval('.htabs .ht', a => a.map(x => x.innerText.trim())); console.log('TABS', tabs.join(' | '));
   if (tabs.slice(0, 5).join('|') !== 'D365 engine|Business rules|Release impact|Fit Check|Change feed' || tabs.includes('Standard')) fail('engine tabs');
-  const kpis = await p.$$eval('.d5kpi', a => a.map(x => x.innerText.replace(/\s+/g, ' '))); console.log('KPIS', kpis.join(' / '));
-  if (!/5 End-to-end processes/.test(kpis[0]) || !/20 Process steps/.test(kpis[1]) || !/22 Library tests/.test(kpis[2])) fail('engine counts');
-  const step1 = await txt('.d5step'); console.log('STEP', step1.slice(0, 160)); if (!/CustTableListPage/.test(step1) || !/Documented/.test(step1)) fail('steps show menu item and status');
-  await S('1_engine');
+  const outs = await p.$$eval('.d5out', a => a.map(x => x.innerText.replace(/\s+/g, ' '))); console.log('OUTCOMES', outs.join(' / '));
+  if (!/5 Business processes covered 20 steps · 22 ready-made tests/.test(outs[0]) || !/0\/20 Steps proven/.test(outs[1]) || !/0% proven/.test(await txt('.d5ring'))) fail('executive overview counts');
+  const next = await p.$$eval('.d5nc b', a => a.map(x => x.innerText.trim())); console.log('NEXT', next.join(' | ')); if (next[0] !== 'Check your system') fail('recommended next step');
+  const step1 = await txt('.d5step'); console.log('STEP', step1.slice(0, 120)); if (/CustTableListPage/.test(step1) || !/Documented/.test(step1)) fail('business view hides technical details');
+  await tap('input[data-d5="tech"]'); if (!/CustTableListPage/.test(await txt('.d5step'))) fail('technical details on request'); await tap('input[data-d5="tech"]');
   await tap('[data-act="d5-proc"][data-v="P2P"]'); if (!/Procure to pay/.test(await txt('.d5proc h2'))) fail('process detail');
-  await tap('.d5mod input[value="ce"]'); const k2 = await p.$$eval('.d5kpi b', a => a.map(x => x.textContent)); if (k2[0] !== '3') fail('module scope changes counts'); await tap('.d5mod input[value="ce"]');
+  await tap('.d5mod input[value="ce"]'); if ((await p.$$eval('.d5pcard', a => a.length)) !== 3) fail('module scope changes processes'); await tap('.d5mod input[value="ce"]');
 
   /* 3. Business rules */
   await tap('[data-act="hub-tab"][data-v="rules"]'); await tap('[data-act="d5-rule-sample"]'); await tap('[data-act="d5-rule-read"]');
