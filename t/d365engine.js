@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
   if (tabs.slice(0, 5).join('|') !== 'D365 engine|Business rules|Release impact|Fit Check|Change feed' || tabs.includes('Standard')) fail('engine tabs');
   const outs = await p.$$eval('.d5out', a => a.map(x => x.innerText.replace(/\s+/g, ' '))); console.log('OUTCOMES', outs.join(' / '));
   if (!/5 Business processes covered 20 steps · 22 ready-made tests/.test(outs[0]) || !/0\/20 Steps proven/.test(outs[1]) || !/0% proven/.test(await txt('.d5ring'))) fail('executive overview counts');
-  const next = await p.$$eval('.d5nc b', a => a.map(x => x.innerText.trim())); console.log('NEXT', next.join(' | ')); if (next[0] !== 'Check your system') fail('recommended next step');
+  if (await p.$('.d5nc')) fail('overview has no “What to do next” section');
   const step1 = await txt('.d5step'); console.log('STEP', step1.slice(0, 120)); if (/CustTableListPage/.test(step1) || !/Documented/.test(step1)) fail('business view hides technical details');
   await tap('input[data-d5="tech"]'); if (!/CustTableListPage/.test(await txt('.d5step'))) fail('technical details on request'); await tap('input[data-d5="tech"]');
   await tap('[data-act="d5-proc"][data-v="P2P"]'); if (!/Procure to pay/.test(await txt('.d5proc h2'))) fail('process detail');
@@ -65,19 +65,37 @@ const { chromium } = require('playwright');
   await S('4_fit');
   await tap('[data-act="d5-fit-again"]'); await tap('[data-act="d5-fit-run"]'); await p.waitForSelector('.d5fit', { timeout: 10000 });
   const fp2 = await p.evaluate(() => st.d5.fit.fp); console.log('FINGERPRINTS', fit.fp, fp2); if (fp2 !== fit.fp) fail('same inputs, same fingerprint');
+  if (!(await p.$('.d5locked'))) fail('building test cases is locked until the Fit Check is accepted');
   await tap('[data-act="d5-fit-accept"]'); const layer = await p.evaluate(() => ({ diffs: st.d5.layer.diffs.length, know: st.d5.know })); console.log('LAYER', layer.diffs, JSON.stringify(layer.know).slice(0, 120));
   if (layer.diffs !== 3 || layer.know['O2C.2'] !== 'customised' || layer.know['O2C.5'] !== 'verified') fail('customer layer and statuses');
 
+  /* test cases built from the Fit Check, the customer layer and active rules, imported into Author */
+  const sum = await p.$$eval('.d5bsum b', a => a.map(x => x.textContent)); console.log('BUILD', sum.join(','));
+  if (sum.join(',') !== '22,11,2,3') fail('build summary: 22 cases, 11 adapted, 2 rule checks, 3 need a fix');
+  await tap('[data-act="d5-build-go"]');
+  const imp = await p.evaluate(() => { const w = st.workspaces[st.d5.imported.ws]; const A = w.author; const c = k => A.cases.find(x => x.d5Key === k); const T = k => A.tables.find(t => t.id === c(k).table);
+    const names = k => c(k).groups.flatMap(g => g.steps.map(s => s.el ? (w.author.screens.flatMap(sc => sc.els).find(e => e.id === s.el) || {}).name : s.a));
+    return { n: A.cases.filter(x => x.d5Key).length, lists: w.exec.lists.filter(l => l.d5proc).length, so: names('O2C-03'), wh: T('O2C-06').rows[0].v.Warehouse, po: T('P2P-04').rows.map(r => r.kind + '=' + r.v['Unit price'] + '>' + r.v['Expected result']), wf: c('P2P-04').groups.map(g => g.name), fix: c('R2R-02').groups[1].name } });
+  console.log('IMPORTED', JSON.stringify(imp));
+  if (imp.n !== 22 || imp.lists !== 5) fail('22 test cases and 5 execution lists');
+  if (!imp.so.includes('Sales channel')) fail('customisation: required Sales channel added');
+  if (imp.wh !== '11') fail('data: warehouse with stock used');
+  if (imp.po.length !== 3 || !/50000.01>Confirmation blocked until Finance Manager approves/.test(imp.po[2])) fail('business rule rows');
+  if (!imp.wf.includes('Approval by Category manager')) fail('customised workflow approval added');
+  if (imp.fix !== 'Before you run') fail('configuration fix shown before running');
+  await tap('[data-act="d5-build-open"]'); await p.waitForTimeout(400); const inA = await p.evaluate(() => st.view); const caseTxt = await p.locator('main').innerText(); if (inA !== 'author' || !/D365 O2C-01/.test(caseTxt)) fail('imported test cases open in Author');
+  await S('7_author'); await p.click('[data-act="nav-hub"]'); await p.waitForTimeout(200); await tap('[data-act="hub-tab"][data-v="fit"]');
+  await tap('[data-act="d5-build-go"]'); const n2 = await p.evaluate(() => st.workspaces[st.d5.imported.ws].author.cases.filter(x => x.d5Key).length); if (n2 !== 22) fail('import again updates, never duplicates');
   /* rule configuration gap now that the system profile is known */
   await tap('[data-act="hub-tab"][data-v="rules"]'); if (!/approval workflow starts at 25,000 USD; this rule says 50,000 USD/.test(await txt(br1))) fail('configuration gap');
 
   /* 5. Release impact */
   await tap('[data-act="hub-tab"][data-v="impact"]');
-  const lab = async () => p.$$eval('.d5imp', a => a.map(x => x.querySelector('.d5ilab').innerText + ': ' + x.querySelector('b').innerText));
+  const lab = async () => p.$$eval('.d5ich', a => a.map(x => x.querySelector('.d5ilab').innerText + ': ' + x.querySelector('b').innerText));
   console.log('IMPACT', (await lab()).join(' | ')); if (!/Ready after review/.test(await txt('.d5verdict h2'))) fail('verdict before run');
-  const l0 = await lab(); if (!l0.some(x => /^Not affected: Global inventory/.test(x)) || !l0.some(x => /^Possible: needs review: New workspace/.test(x)) || l0.filter(x => /^Mapped/.test(x)).length !== 5) fail('impact labels');
+  const l0 = await lab(); if (!l0.some(x => /^Not relevant to you: Global inventory/.test(x)) || !l0.some(x => /^Please review: New workspace/.test(x)) || l0.filter(x => /^To check/.test(x)).length !== 5) fail('impact labels');
   await tap('[data-act="d5-imp-run"]'); const l1 = await lab(); console.log('AFTER RUN', l1.join(' | '));
-  if (l1.filter(x => /^Confirmed change/.test(x)).length !== 3 || !/Not ready/.test(await txt('.d5verdict h2'))) fail('confirmed changes block the release');
+  if (l1.filter(x => /^Changes confirmed/.test(x)).length !== 3 || !/Not ready/.test(await txt('.d5verdict h2'))) fail('confirmed changes block the release');
   for (const id of ['A1', 'A3', 'A7']) await tap(`[data-act="d5-imp-accept"][data-v="${id}"]`);
   await tap('[data-act="d5-imp-review"][data-v="A5"]');
   const v = await txt('.d5verdict h2'); console.log('VERDICT', v); if (v !== 'Ready') fail('ready after accepting and reviewing');

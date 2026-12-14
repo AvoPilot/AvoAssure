@@ -65,6 +65,8 @@ const D5_DEMO={id:'demo',name:'Avo demo sandbox (simulated)',version:'10.0 (simu
  numberSequences:{ok:46,missing:['Journal batch number (USRT)']},
  customisations:[{form:'All sales orders',kind:'required-field',field:'Sales channel'},{form:'All purchase orders',kind:'workflow-step',detail:'Extra approval by Category manager'},{form:'All customers',kind:'renamed',field:'Credit limit',now:'Credit ceiling'}],
  workflows:{poApproval:{threshold:25000,currency:'USD',approvers:['Purchasing manager','Category manager']}},
+ /* master data found by discovery: what generated tests use */
+ master:{customers:['US-001','US-002'],creditHold:'US-099',items:['1000'],vendors:['US-101'],site:'1',stock:{'1000':{'13':0,'11':240}},salesChannels:['Online','Retail'],accounts:['110110','601100'],dimensions:['001-022'],ceAccount:'Avo test account'},
  /* what the simulated system answers when each library test runs; anything not listed passes */
  answers:{'O2C-03':"Field 'Sales channel' must be filled in.",'O2C-04':"Field 'Sales channel' must be filled in.",'O2C-02':"Control 'Credit limit' was not found on the form.",'O2C-06':'There is not enough inventory on hand for item 1000 in warehouse 13.',
   'P2P-04':'The purchase order is in review. Approval by Category manager is pending.','P2P-06':'You do not have access to the menu item Pending vendor invoices.','R2R-02':'Number sequence for Journal batch number is not set up.','L2O-02':'Element did not become ready within 30 seconds: grid row 1.'}};
@@ -144,17 +146,11 @@ function d5Engine(){const s=D5S();const procs=d5Inscope();const steps=procs.flat
   const active=s.rules.filter(r=>r.status==='active').length;const drafts=s.rules.filter(r=>r.status==='draft').length;const I=d5Impact();const v=I.verdict;
   const sel=procs.find(p=>p.id===s.ui.proc)||procs[0];
   const tile=(tab,ic,n,l,sub,tone)=>`<button class="d5out ${tone||''}" data-act="d5-goto" data-v="${tab}"><span class="d5oic">${ico(ic,18)}</span><b>${n}</b><span class="d5ol">${esc(l)}</span><small>${esc(sub)}</small></button>`;
-  const next=[];if(!s.profile)next.push(['fit','target','Check your system','See in about an hour what works as-is and what your customisations change.','Run a Fit Check']);
-   if(!active)next.push(['rules','shield','Protect your policies','Turn approval limits and policies into checks that run in every test.','Add business rules']);
-   if(v[0]!=='go')next.push(['impact','zap','Prepare for the next update','Know which processes the next Microsoft update touches before it reaches production.','Review release impact']);
-   next.push(['migrate','arrow','Move off RSAT','Bring your RSAT suites from Azure DevOps before Microsoft ends support after 15 May 2027.','Migrate tests']);
   return `<section class="panel d5exec"><div class="grow"><span class="d5eyebrow">Dynamics 365 engine · ${D5_VERSION}</span><h2>Your Dynamics 365 testing at a glance</h2>
      <p class="faint">Ready-made processes and tests for Dynamics 365, checked against your own system and your own policies.</p>
      <div class="d5mods">${D5.modules.map(m=>`<label class="d5mod ${s.modules.includes(m.id)?'on':''}"><input type="checkbox" data-d5="mod" value="${m.id}" ${s.modules.includes(m.id)?'checked':''}><b>${esc(m.mono)}</b><span>${esc(m.name)}</span></label>`).join('')}</div></div>
     <div class="d5ringwrap"><div class="d5ring" style="--p:${pct}"><div><b>${pct}%</b><span>proven on<br>your system</span></div></div></div></section>
    <div class="d5outs">${tile('engine','layers',procs.length,'Business processes covered',`${steps.length} steps · ${tests.length} ready-made tests`)}${tile('fit','target',`${proven}<em>/${steps.length}</em>`,'Steps proven on your system',s.profile?`${ver} verified · ${cust} customised`:'Run a Fit Check to start',proven?'ok':'')}${tile('rules','shield',active,'Policies protected',drafts?`${drafts} waiting for approval`:active?'checked in every test':'None yet',active?'ok':'')}${tile('impact','zap',esc(v[1]),'Next update',I.upd.name,v[0]==='go'?'ok':v[0]==='nogo'?'bad':'warn')}</div>
-   <section class="panel"><div class="between"><h2>What to do next</h2><span class="faint xs">Recommended from where you are today</span></div>
-    <div class="d5next">${next.slice(0,4).map((n,i)=>`<div class="d5nc"><span class="d5nn">${i+1}</span><div class="grow"><b>${ico(n[1],15)} ${esc(n[2])}</b><p>${esc(n[3])}</p></div><button class="btn sm ${i===0?'pri':''}" data-act="${n[0]==='migrate'?'nav-migrate':'d5-goto'}" data-v="${n[0]}">${esc(n[4])}</button></div>`).join('')}</div></section>
    <section class="panel"><div class="between"><h2>Business processes</h2><span class="faint xs">Pick a process to see its steps</span></div>
     <div class="d5pgrid">${procs.map(p=>{const pst=p.steps;const pr=pst.filter(x=>['verified','customised'].includes(d5Status(x))).length;const pp=Math.round(pr/pst.length*100);
       return `<button class="d5pcard ${p===sel?'on':''}" data-act="d5-proc" data-v="${p.id}"><div class="between"><span class="d5pc">${p.id}</span><span class="d5risk d5r-${p.risk}">${p.risk==='high'?'High risk':'Medium risk'}</span></div><b>${esc(p.name)}</b><small>${esc(D5.modules.find(m=>m.id===p.module).name)}</small><div class="d5mini"><i style="width:${pp}%"></i></div><small>${pr} of ${pst.length} steps proven · ${pst.reduce((a,x)=>a+x.tests.length,0)} tests</small></button>`}).join('')||'<p class="faint sm">Pick at least one module above.</p>'}</div></section>
@@ -208,7 +204,7 @@ function d5FitDiscover(){const p=D5S().profile;if(!p)return d5FitConnect();
 function d5FitRunView(){const r=D5S().ui.running;const all=r?r.results:[];const done=r?r.done:0;
   return `<section class="panel"><div class="between"><h2>Running the standard library</h2><span class="faint sm">${done} of ${all.length}</span></div><div class="d5bar"><i style="width:${all.length?Math.round(done/all.length*100):0}%"></i></div>
    <div class="d5live">${all.slice(0,done).reverse().slice(0,8).map(x=>`<div class="d5lr"><span class="d5cause ${D5_CAUSE[x.cause][1]}">${D5_CAUSE[x.cause][0]}</span><b>${esc(x.id)}</b><span class="grow">${esc(x.name)}</span></div>`).join('')}</div></section>`}
-function d5FitReport(){const s=D5S();const f=s.fit;if(!f)return d5FitConnect();const tot=f.results.length;const ok=f.counts.ok;const pct=tot?Math.round(ok/tot*100):0;
+function d5FitReportBase(){const s=D5S();const f=s.fit;if(!f)return d5FitConnect();const tot=f.results.length;const ok=f.counts.ok;const pct=tot?Math.round(ok/tot*100):0;
   const seg=Object.keys(D5_CAUSE).filter(k=>f.counts[k]).map(k=>`<i class="${D5_CAUSE[k][1]}" style="flex:${f.counts[k]}" title="${D5_CAUSE[k][0]}: ${f.counts[k]}"></i>`).join('');
   const procs=[...new Set(f.results.map(r=>r.proc))];
   return `<section class="panel d5fit"><div class="between"><div><h2>Fit report: ${esc(f.env)}</h2><span class="faint xs">Engine ${esc(f.engine)} · modules ${esc(f.modules.map(m=>D5.modules.find(x=>x.id===m).mono).join(', '))} · inputs fingerprint <code>${esc(f.fp)}</code></span></div><div class="d5big"><b>${pct}%</b><span>works as-is</span></div></div>
@@ -222,17 +218,26 @@ function d5FitReport(){const s=D5S();const f=s.fit;if(!f)return d5FitConnect();c
     ${f.customisations.map(c=>`<div class="d5li">${ico('alert',13)} <b>${esc(c.form)}</b>: ${esc(d5DiffText(c))}</div>`).join('')}
     <div class="row end"><button class="btn" data-act="d5-fit-again">Run again</button>${s.ui.accepted===f.fp?`<span class="d5ok">${ico('check',14)} Recorded in your layer</span>`:`<button class="btn pri" data-act="d5-fit-accept">${ico('check',15)} Accept into my layer</button>`}</div></section>`}
 
-function d5ImpactView(){const s=D5S();const I=d5Impact();const v=I.verdict;
-  return `<section class="panel d5verdict d5v-${v[0]}"><div class="grow"><span class="faint xs">Update readiness · ${esc(I.upd.name)}</span><h2>${esc(v[1])}</h2><p class="sm">${esc(v[2])}</p><span class="faint xs">Profile: ${esc(I.profile.name)} · inputs fingerprint <code>${esc(I.fp)}</code></span></div>
-    <div class="col">${I.n('mapped')?`<button class="btn pri" data-act="d5-imp-run">${ico('target',15)} Run affected tests on the updated sandbox</button>`:''}</div></section>
-   <div class="d5note">${ico('alert',14)} <span>${esc(I.upd.note)}</span></div>
-   ${!d5Profile()?`<div class="d5note">${ico('target',14)} <span>No system profile yet, so feature-based items can’t be ruled out. <button class="d5link" data-act="d5-goto" data-v="fit">Run the Fit Check discovery</button> for an exact answer.</span></div>`:''}
-   <div class="d5kpis">${Object.keys(D5_IMP).map(k=>d5Kpi(I.n(k),D5_IMP[k][0])).join('')}</div>
-   <section class="panel"><h2>Every item and why</h2>${I.rows.map(r=>`<div class="d5imp"><span class="d5ilab ${D5_IMP[r.label][1]}">${D5_IMP[r.label][0]}</span><div class="grow"><b>${esc(r.it.title)}</b><div class="faint xs">${esc(r.it.type)} · ${esc(D5.modules.find(m=>m.id===r.it.module).mono)} · ${esc(r.reason)}</div>
-     ${r.tests.length?`<div class="d5tests">${r.tests.map(t=>`<span class="d5t">${esc(t.id)} · ${esc(t.name)}</span>`).join('')}</div>`:''}</div>
-     ${r.label==='confirmed'?(r.accepted?`<span class="d5ok">${ico('check',13)} Accepted</span>`:`<button class="btn sm" data-act="d5-imp-accept" data-v="${r.it.id}">Accept and update tests</button>`):r.label==='possible'?`<button class="btn sm" data-act="d5-imp-review" data-v="${r.it.id}">Reviewed: not affected</button>`:''}</div>`).join('')}</section>
-   <section class="panel"><h2>How each label is decided</h2><div class="d5rules">
-    <div><b>Not affected</b> the module isn’t in scope, a feature isn’t switched on, or the item touches nothing you use.</div><div><b>Mapped</b> a reviewed mapping links the item to forms your tests use.</div><div><b>Possible</b> only a keyword match, or a feature not yet discovered; a person reviews it.</div><div><b>Confirmed / Checked</b> the affected tests ran on the updated sandbox and failed / passed.</div></div></section>`}
+const D5_PLAIN={confirmed:['Changes confirmed','d5i-conf','The update changes how this works in your system'],checked:['No change found','d5i-ok','Your tests passed on the updated sandbox'],mapped:['To check','d5i-map','It touches screens your tests use; run them to confirm'],possible:['Please review','d5i-pos','It may touch your processes; a person decides'],none:['Not relevant to you','d5i-none','It touches nothing you use']};
+function d5ImpactView(){const s=D5S();const I=d5Impact();const v=I.verdict;const tech=!!s.ui.itech;const procs=d5Inscope();
+  const procOf=r=>[...new Set(r.tests.map(t=>t.proc))];const order=['confirmed','possible','mapped','checked','none'];
+  const pstat=p=>{const rs=I.rows.filter(r=>procOf(r).includes(p.id));const has=k=>rs.some(r=>r.label===k&&!(k==='confirmed'&&r.accepted));
+    return has('confirmed')?['conf','Changes confirmed',rs.length]:has('mapped')?['map','To check',rs.length]:rs.length?['ok','Ready',rs.length]:['none','Not touched',0]};
+  const run=I.n('mapped');
+  return `<section class="panel d5verdict d5v-${v[0]}"><div class="d5vicon">${ico(v[0]==='go'?'check':v[0]==='nogo'?'alert':'clock',26)}</div><div class="grow"><span class="d5eyebrow">Next update · ${esc(I.upd.name)}</span><h2>${esc(v[1])}</h2><p>${esc(v[0]==='go'?'Every change that touches your processes has been tested and accepted.':v[0]==='nogo'?'Some changes affect high-risk steps in your processes. Review and accept them before the update reaches production.':`${run?`${run} change${run===1?'':'s'} to check by running your tests`:''}${run&&I.n('possible')?' and ':''}${I.n('possible')?`${I.n('possible')} to review`:''}.`)}</p></div>
+    ${run?`<button class="btn pri" data-act="d5-imp-run">${ico('target',15)} Check on the updated sandbox</button>`:''}</section>
+   <section class="panel"><div class="between"><h2>Your business processes</h2><span class="faint xs">${I.rows.filter(r=>r.label!=='none').length} of ${I.rows.length} changes in this update matter to you</span></div>
+    <div class="d5pgrid">${procs.map(p=>{const [k,l,n]=pstat(p);return `<div class="d5ipc d5ip-${k}"><span class="d5ipdot"></span><b>${esc(p.name)}</b><span class="d5ipl">${l}</span><small>${n?`${n} change${n===1?'':'s'} in this update`:'Nothing in this update'}</small></div>`}).join('')}</div></section>
+   <section class="panel"><div class="between"><h2>What changes in this update</h2><label class="d5tech"><input type="checkbox" data-d5="itech" ${tech?'checked':''}> Show technical details</label></div>
+    ${I.rows.slice().sort((a,b)=>order.indexOf(a.label)-order.indexOf(b.label)).map(r=>{const L=D5_PLAIN[r.label];const pn=procOf(r).map(id=>d5Proc(id).name);
+     const what=r.label==='confirmed'?r.reason:r.label==='checked'?'Your tests passed on the updated sandbox, so nothing changes for your users.':r.label==='mapped'?`Touches ${pn.join(', ')}. Run your tests on the updated sandbox to see whether anything changes.`:r.label==='possible'?(/feature/i.test(r.reason)?'Depends on a feature we can’t see yet. Run the Fit Check discovery, or confirm it doesn’t apply.':'Could touch your processes; no reviewed mapping yet. Confirm whether it applies.'):r.reason;
+     return `<div class="d5ich ${r.label==='none'?'d5dim':''}"><span class="d5ilab ${r.label==='confirmed'&&r.accepted?'d5i-ok':L[1]}">${r.label==='confirmed'&&r.accepted?'Accepted':L[0]}</span><div class="grow"><b>${esc(r.it.title)}</b><p>${esc(what)}</p>
+      ${pn.length?`<div class="d5pchips">${pn.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}
+      ${tech?`<div class="d5meta"><span>${esc(r.it.type)} · ${esc(D5.modules.find(m=>m.id===r.it.module).mono)}</span><span>${esc(r.reason)}</span></div>${r.tests.length?`<div class="d5tests">${r.tests.map(t=>`<span class="d5t">${esc(t.id)} · ${esc(t.name)}</span>`).join('')}</div>`:''}`:''}</div>
+      ${r.label==='confirmed'?(r.accepted?`<span class="d5ok">${ico('check',13)} Tests updated</span>`:`<button class="btn sm pri" data-act="d5-imp-accept" data-v="${r.it.id}">Accept and update tests</button>`):r.label==='possible'?`<button class="btn sm" data-act="d5-imp-review" data-v="${r.it.id}">Doesn’t apply to us</button>`:''}</div>`}).join('')}</section>
+   <details class="panel d5how"><summary><b>About this analysis</b><span class="faint xs">Profile: ${esc(I.profile.name)} · fingerprint <code>${esc(I.fp)}</code></span></summary>
+    <p class="faint sm">${esc(I.upd.note)}</p>${!d5Profile()?`<p class="sm">No system profile yet, so feature-based changes can’t be ruled out. <button class="d5link" data-act="d5-goto" data-v="fit">Run the Fit Check discovery</button></p>`:''}
+    <div class="d5rules">${order.map(k=>`<div><b>${D5_PLAIN[k][0]}</b> ${esc(D5_PLAIN[k][2])}.</div>`).join('')}</div></details>`}
 function d5FeedView(){const f=D5S().feed;return `<section class="panel"><div class="between"><h2>Change feed</h2><span class="faint xs">Every change to your engine knowledge, newest first. Nothing changes silently.</span></div>${f.length?f.map(x=>`<div class="d5feed"><span class="d5fk">${esc(x.kind)}</span><div class="grow">${esc(x.text)}<div class="faint xs">${esc(new Date(x.at).toLocaleString())}${x.by?` · ${esc(x.by)}`:''}${x.src?` · ${esc(x.src)}`:''}</div></div></div>`).join(''):`<div class="d5empty">${ico('clock',26)}<p class="faint">Nothing yet. Approvals, Fit Checks and impact runs appear here.</p></div>`}</section>`}
 
 /* ---------- Migrate: D365 edition shows the D365 sources only ---------- */
@@ -249,7 +254,7 @@ Purchase orders above 75,000 USD require approval by the CFO before confirmation
 Employees should use the travel portal for bookings.`;
 function d5Run(){const s=D5S();const res=d5FitRun(s.profile,s.modules);s.ui.running={results:res.results,done:0,full:res};render();
   const tick=()=>{const r=s.ui.running;if(!r)return;r.done++;if(r.done>=r.results.length){s.fit=r.full;s.ui.running=null;s.ui.fitStep='report';d5Feed('Fit Check',`Fit Check on ${r.full.env}: ${r.full.counts.ok} of ${r.full.results.length} tests work as-is (fingerprint ${r.full.fp})`,r.full.env);save()}if(st.view==='hub'&&st.hubTab==='fit')render();if(s.ui.running)setTimeout(tick,st.d5fast?0:140)};setTimeout(tick,st.d5fast?0:200)}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-act^="d5-"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const s=D5S();const act=a.dataset.act,v=a.dataset.v;
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act^="d5-"]');if(!a||/^d5-build/.test(a.dataset.act))return;e.stopImmediatePropagation();e.preventDefault();const s=D5S();const act=a.dataset.act,v=a.dataset.v;
   switch(act){
    case 'd5-proc':s.ui.proc=v;break;
    case 'd5-goto':st.hubTab=v;break;
@@ -278,7 +283,90 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act^="d5-"
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.d5)return;const s=D5S();
   if(t.dataset.d5==='mod'){const set=new Set(s.modules);t.checked?set.add(t.value):set.delete(t.value);s.modules=D5.modules.map(m=>m.id).filter(m=>set.has(m));d5Feed('Scope',`Modules in scope: ${s.modules.map(m=>D5.modules.find(x=>x.id===m).name).join(', ')||'none'}`);save();render();return}
   if(t.dataset.d5==='tech'){s.ui.tech=t.checked;save();render();return}
+  if(t.dataset.d5==='itech'){s.ui.itech=t.checked;save();render();return}
   if(t.dataset.d5==='conn'){s.ui.conn[t.dataset.v]=t.value;s.ui.connErr='';save();return}
   if(t.dataset.d5==='owner'){const r=s.rules.find(x=>x.id===t.dataset.v);if(r){r.owner=t.value.trim();save()}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='d5RuleText'||t.id==='d5RuleSrc'){const s=D5S();s.ui.draft=s.ui.draft||{};s.ui.draft[t.id==='d5RuleText'?'text':'src']=t.value}
   if(t.dataset&&t.dataset.d5==='owner'){const r=D5S().rules.find(x=>x.id===t.dataset.v);if(r)r.owner=t.value.trim()}});
+
+/* ---------- Fit Check → test cases in Author ----------
+   Engine scripts + discovered data + accepted customisations + active business rules,
+   built the same way every time. Only offered after the Fit Check result is accepted. */
+const D5_ACT=/Post|Invoice|Confirm|Product receipt|Qualify|Resolve/;
+function d5Val(field,P,ctx){const M=P.master||{};const v={'Customer account':M.customers&&M.customers[0],'Customer group':'10','Currency':'USD','Credit limit':'50000','Credit ceiling':'50000','Site':M.site||'1','Warehouse':ctx.warehouse||'13','Item number':(M.items||[])[0]||'1000','Quantity':'5','Unit price':'120',
+  'Vendor account':(M.vendors||[])[0],'Vendor group':'10','Name':'Avo test','Invoice number':`INV-${ctx.id}`,'Invoice date':'Today','Amount':'1000','Method of payment':'CHECK','Account type':'Ledger','Account':(M.accounts||[])[0],'Debit':'100','Credit':'','Offset account':(M.accounts||[])[1],
+  'Financial dimensions':(M.dimensions||[])[0],'Topic':'Avo test','Company':'Avo test company','Estimated revenue':'25000','Close date':'End of month','Case title':'Avo test case','Customer':M.ceAccount||'Avo test account','Priority':'Normal','Resolution type':'Problem solved','Sales channel':(M.salesChannels||[])[0]||'Online'}[field];return v==null?'':String(v)}
+function d5Case(t,P,fit,diffs,rules){const st=d5Step(t.step);const proc=d5Proc(t.proc);const res=fit.results.find(r=>r.id===t.id)||{cause:'ok',msg:''};const notes=[];const groups=[];const ctx={id:t.id};
+  /* data adaptation from the Fit Check: use a warehouse with stock */
+  if(res.cause==='data'&&/inventory/i.test(res.msg)){const st0=(P.master.stock||{})[(P.master.items||[])[0]]||{};const wh=Object.keys(st0).sort().find(k=>st0[k]>0);if(wh){ctx.warehouse=wh;notes.push(`Uses warehouse ${wh}: the Fit Check found no stock in warehouse 13`)}}
+  const dForm=diffs.filter(d=>d.form===st.form);const ren=f=>{const d=dForm.find(x=>x.kind==='renamed'&&x.field===f);return d?d.now:f};
+  const extra=dForm.filter(d=>d.kind==='required-field').map(d=>d.field);
+  /* a step that acts on a record first creates it, using the earlier step on the same form */
+  const prev=!st.fields.length?proc.steps.slice(0,proc.steps.indexOf(st)).reverse().find(x=>x.form===st.form&&x.fields.length):null;
+  const fieldsOf=s=>[...s.fields.map(ren),...(s===st||s===prev?extra:[])];
+  const nav=s=>({a:'Navigate',val:s.mi?`${s.form} [mi=${s.mi}]`:s.form});
+  const entry=s=>[{a:'Click',el:{screen:s.form,name:'New',type:'button'}},...fieldsOf(s).map(f=>({a:/account|group|currency|site|warehouse|item|method|type|channel|priority|customer$/i.test(f)?'Select':'Enter',el:{screen:s.form,name:f,type:/account|group|currency|site|warehouse|item|method|type|channel|priority|customer$/i.test(f)?'lookup':'textbox'},col:f})),{a:'Click',el:{screen:s.form,name:'Save',type:'button'}}];
+  if(prev)groups.push({name:`Prepare: ${prev.n.toLowerCase()}`,desc:`Creates the record this test acts on.${extra.length?` Includes ${extra.join(', ')}, required in your system.`:''}`,steps:[nav(prev),...entry(prev)]});
+  const main=[nav(st)];if(st.fields.length)main.push(...entry(st));
+  if(st.action){st.action.split('›').map(x=>x.trim()).forEach(b=>main.push({a:'Click',el:{screen:st.form,name:b,type:'button'}}));if(D5_ACT.test(st.action))main.push({a:'Click',el:{screen:st.form,name:'OK',type:'button'}})}
+  main.push({a:'Verify',el:{screen:st.form,name:'Message bar',type:'label'},col:'Expected result'});
+  groups.push({name:st.n,desc:`${proc.name} · step ${proc.steps.indexOf(st)+1}${extra.length&&st.fields.length?`. Includes ${extra.join(', ')}, required in your system`:''}.`,steps:main});
+  if(extra.length)notes.push(`Adds ${extra.join(', ')}: required in your system (Fit Check)`);
+  dForm.filter(d=>d.kind==='renamed').forEach(d=>notes.push(`“${d.field}” is “${d.now}” in your system`));
+  const wf=dForm.find(d=>d.kind==='workflow-step');if(wf&&/Confirm/.test(st.action||'')){const who2=(wf.detail.match(/by (.+)$/)||[])[1]||'the approver';groups.push({name:`Approval by ${who2}`,desc:`Your system has an extra approval step (Fit Check): ${wf.detail}.`,steps:[{a:'Click',el:{screen:st.form,name:'Workflow',type:'button'}},{a:'Click',el:{screen:st.form,name:'Approve',type:'button'}},{a:'Verify',el:{screen:st.form,name:'Approval status',type:'label'},val:'Approved'}]});notes.push(`Adds the approval by ${who2}`)}
+  if(['config','blocked','avo'].includes(res.cause)){const fix=res.cause==='config'?`Set up before running: ${res.msg}`:res.cause==='blocked'?`Give the test user access before running: ${res.msg}`:`Avo is fixing this on its side: ${res.msg}`;groups.unshift({name:'Before you run',desc:'Found by the Fit Check.',steps:[{a:'Review',val:fix,mig:{level:'attention',why:fix}}]});notes.push(D5_CAUSE[res.cause][0])}
+  /* data: the standard row, then one row per business-rule check */
+  const cols=[...new Set([...(prev?fieldsOf(prev):[]),...fieldsOf(st)]),'Expected result'];const base=Object.fromEntries(cols.map(c=>[c,c==='Expected result'?(st.action?`${st.action.split('›').pop().trim()} completed`:'Saved'):d5Val(c,P,ctx)]));
+  const rows=[{id:'std',kind:'positive',v:base}];const applied=[];
+  rules.filter(r=>r.status==='active'&&r.step===t.step).forEach(r=>{applied.push(r.id);const ch=d5Checks(r);
+    if(r.kind==='threshold'){if(!cols.includes('Unit price')){cols.splice(cols.length-1,0,'Unit price');rows.forEach(x=>x.v['Unit price']=d5Val('Unit price',P,ctx));const g=groups.find(g=>g.steps.some(s=>s.el&&s.el.name==='Save'));if(g){const i=g.steps.findIndex(s=>s.el&&s.el.name==='Save');g.steps.splice(i,0,{a:'Enter',el:{screen:st.form,name:'Unit price',type:'textbox'},col:'Unit price'})}}
+      [r.value,Math.round((r.value+0.01)*100)/100].forEach((tot,i)=>rows.push({id:`${r.id}-${i+1}`,kind:`${r.id} · ${i?'just above':'at'} the limit`,v:{...base,'Quantity':'1','Unit price':String(tot),'Expected result':ch[i].expect}}))}
+    else if(r.kind==='block'){rows.push({id:`${r.id}-1`,kind:`${r.id} · ${r.condition}`,v:{...base,'Customer account':P.master.creditHold||base['Customer account'],'Expected result':ch[0].expect}})}
+    else{rows.push({id:`${r.id}-1`,kind:`${r.id} · ${r.field} empty`,v:{...base,[r.field]:'','Expected result':ch[0].expect}})}});
+  if(applied.length)notes.push(`Business rule${applied.length>1?'s':''} ${applied.join(', ')}: ${rows.length-1} check${rows.length===2?'':'s'}`);
+  return {key:t.id,name:`D365 ${t.id} · ${t.name}`,proc:t.proc,groups,cols,rows,notes,cause:res.cause,rules:applied}}
+function d5Plan(){const s=D5S();const f=s.fit;if(!f||!s.profile)return null;const sel=s.ui.bprocs||[...new Set(f.results.map(r=>r.proc))];
+  const tests=d5Tests().filter(t=>f.results.some(r=>r.id===t.id)&&sel.includes(t.proc));const rules=s.rules;const cases=tests.map(t=>d5Case(t,s.profile,f,s.layer.diffs,rules));
+  return {sel,cases,fp:d5Hash({fit:f.fp,diffs:s.layer.diffs.map(d=>d.key).sort(),rules:rules.filter(r=>r.status==='active').map(r=>r.key+':'+r.version).sort(),sel:[...sel].sort()})}}
+function d5BuildPanel(){const s=D5S();const f=s.fit;if(!f)return '';
+  if(s.ui.accepted!==f.fp)return `<section class="panel d5build d5locked">${ico('lock',18)}<div><h2>Build your test cases</h2><p class="faint sm">Accept the Fit Check into your layer first. Your test cases are built from this result, your customisations and your business rules.</p></div></section>`;
+  const P=d5Plan();const procs=[...new Set(f.results.map(r=>r.proc))];const ws=Object.values(st.workspaces||{});const tgt=s.ui.bws||(st.ws&&st.workspaces[st.ws]?st.ws:'new');
+  const n=P.cases.length,rows=P.cases.reduce((a,c)=>a+c.rows.length-1,0),adapt=P.cases.filter(c=>c.notes.length).length,todo=P.cases.filter(c=>['config','blocked','avo'].includes(c.cause)).length;
+  const done=s.imported&&s.imported.fp===P.fp;
+  return `<section class="panel d5build"><div class="between"><div><h2>Build your test cases</h2><p class="faint sm">Standard tests from the D365 engine, adapted to what the Fit Check found and to your active business rules. Imported into Author, ready to run.</p></div></div>
+   <div class="d5bgrid"><div><div class="sidelabel">Processes</div>${procs.map(id=>`<label class="d5bp"><input type="checkbox" data-d5="bproc" value="${id}" ${P.sel.includes(id)?'checked':''}> ${esc(d5Proc(id).name)} <span class="faint xs">${f.results.filter(r=>r.proc===id).length} tests</span></label>`).join('')}</div>
+    <div><div class="sidelabel">Import into</div><select class="field" data-d5="bws">${ws.map(w=>`<option value="${w.id}" ${tgt===w.id?'selected':''}>${esc(w.name)}</option>`).join('')}<option value="new" ${tgt==='new'?'selected':''}>New project: D365 regression</option></select>
+     <label class="d5bp"><input type="checkbox" id="d5bLists" ${s.ui.blists===false?'':'checked'}> Create an execution list per process in Execute</label></div>
+    <div class="d5bsum"><div><b>${n}</b><span>test cases</span></div><div><b>${adapt}</b><span>adapted to your system</span></div><div><b>${rows}</b><span>business-rule checks</span></div><div><b>${todo}</b><span>need a fix before running</span></div></div></div>
+   <details class="d5det2"><summary><b>Preview the test cases</b><span class="faint xs">fingerprint <code>${esc(P.fp)}</code></span></summary>${P.cases.map(c=>`<div class="d5bc"><b>${esc(c.name)}</b><span class="faint xs">${c.groups.reduce((a,g)=>a+g.steps.length,0)} steps · ${c.rows.length} data row${c.rows.length>1?'s':''}</span>${c.notes.length?`<div class="d5pchips">${c.notes.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`).join('')}</details>
+   <div class="row end">${done?`<span class="d5ok">${ico('check',14)} ${s.imported.cases} test cases in “${esc(s.imported.wsName)}”</span><button class="btn" data-act="d5-build-open">Open in Author</button>`:''}<button class="btn pri" data-act="d5-build-go" ${n?'':'disabled'}>${ico('import',15)} ${done?'Import again':`Import ${n} test case${n===1?'':'s'} into Author`}</button></div></section>`}
+function d5FitReport(){const s=D5S();if(!s.fit)return d5FitConnect();return d5FitReportBase()+d5BuildPanel()}
+function d5Import(){const s=D5S();const P=d5Plan();if(!P||!P.cases.length)return;let w=s.ui.bws&&st.workspaces[s.ui.bws];if(!w&&s.ui.bws!=='new'&&st.ws)w=st.workspaces[st.ws];
+  if(!w){let name='D365 regression',i=2;while(Object.values(st.workspaces).some(x=>x.name.toLowerCase()===name.toLowerCase()))name=`D365 regression ${i++}`;
+    w=newWorkspace(name,s.modules.map(m=>D5.modules.find(x=>x.id===m).app),'Order to cash','',(typeof who==='function'?who():'')||'Me');st.workspaces[w.id]=w;st.ui[w.id]=ui0();log(w,'Workspace created from the D365 engine')}
+  const A=initAuthor(w);let root=A.folders.find(f=>f.d5root);if(!root){root={id:'F'+uid(),name:'D365 engine',open:true,parent:null,d5root:true};A.folders.push(root)}
+  const sl=stdSignInLib(w);let created=0,updated=0;const byProc={};
+  for(const c of P.cases){const proc=d5Proc(c.proc);let F=A.folders.find(f=>f.d5proc===c.proc);if(!F){F={id:'F'+uid(),name:proc.name,open:true,parent:root.id,d5proc:c.proc};A.folders.push(F)}
+    const groups=[];if(sl)groups.push({id:'g'+uid(),name:'Sign in',desc:'Reusable sign-in',steps:[{id:uid(),a:'Library',lib:sl.id}]});
+    c.groups.forEach(g=>groups.push({id:'g'+uid(),name:g.name,desc:g.desc,steps:g.steps.map(x=>{const o={id:uid(),a:x.a,val:x.val||'',col:x.col||null};if(x.el)o.el=rmEl(w,x.el).id;if(x.mig)o.mig=x.mig;return o})}));
+    let ex=A.cases.find(x=>x.d5Key===c.key);let t=ex&&ex.table&&tbl(w,ex.table);if(!t){t={id:'T'+uid(),name:`${c.name} data`,cols:[],rows:[],src:'D365 engine',updated:now()};A.tables.push(t)}
+    t.cols=c.cols.map(n=>({name:n,type:/quantity|amount|price|debit|credit$|revenue|limit|ceiling/i.test(n)?'number':/date/i.test(n)?'date':'text'}));t.rows=c.rows.map(r=>({id:r.id,kind:r.kind,v:r.v}));t.updated=now();
+    const objective=`Built by the Dynamics 365 engine ${D5_VERSION} from Fit Check ${s.fit.fp} on ${s.fit.env}. ${c.notes.length?'Adapted: '+c.notes.join('; ')+'.':'Standard test, works as-is in your system.'}`;
+    const meta={name:c.name,groups,table:t.id,updated:now(),by:who(),objective,d5:{fit:s.fit.fp,plan:P.fp,engine:D5_VERSION,rules:c.rules,cause:c.cause}};
+    if(ex){Object.assign(ex,meta);updated++}else{ex={id:'C'+uid(),folder:F.id,src:'d365-engine',assignee:me()&&me().id,d5Key:c.key,...meta};A.cases.push(ex);created++}
+    (byProc[c.proc]=byProc[c.proc]||[]).push(ex)}
+  let nl=0;const lists=!!(document.getElementById('d5bLists')||{checked:s.ui.blists!==false}).checked;
+  if(lists){const X=initExec(w);let XF=X.folders.find(f=>f.d5);if(!XF){XF={id:'F'+xid(),name:'D365 engine',open:true,d5:true};X.folders.push(XF)}
+    Object.entries(byProc).forEach(([pid,cs])=>{const items=cs.map(c=>({id:c.id,input:'default',onFailure:'inherit'}));let L=X.lists.find(l=>l.d5proc===pid);
+      if(L)L.cases=items;else{L={id:'X'+xid(),name:`D365 · ${d5Proc(pid).name}`,folder:XF.id,cases:items,profile:'Regression',onFailure:'continue',config:xDefaults(),schedule:{mode:'off',at:'09:00'},preflight:{heal:false,impact:true},d5proc:pid};X.lists.push(L)}nl++})}
+  A.selected=(Object.values(byProc)[0]||[])[0]?Object.values(byProc)[0][0].id:A.selected;log(w,`D365 engine: ${created} new, ${updated} updated test cases from Fit Check ${s.fit.fp}`);
+  s.imported={fp:P.fp,ws:w.id,wsName:w.name,cases:P.cases.length,at:new Date().toISOString()};s.ui.bws=w.id;
+  d5Feed('Author',`${created} test case${created===1?'':'s'} created${updated?`, ${updated} updated`:''} in “${w.name}” from Fit Check ${s.fit.fp}${nl?`; ${nl} execution list${nl===1?'':'s'}`:''}`,'Fit Check');
+  save();render();toast(`${created+updated} D365 test case${created+updated===1?'':'s'} in “${w.name}”${nl?`, ${nl} execution list${nl===1?'':'s'} in Execute`:''}.`)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act="d5-build-go"],[data-act="d5-build-open"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const s=D5S();
+  if(a.dataset.act==='d5-build-go'){if(!s.fit||s.ui.accepted!==s.fit.fp){toast('Accept the Fit Check into your layer first.');return}d5Import();return}
+  if(s.imported&&st.workspaces[s.imported.ws]){st.ws=s.imported.ws;st.view='author';save();render()}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;const s=D5S();
+  if(t.dataset.d5==='bproc'){const cur=new Set(d5Plan().sel);t.checked?cur.add(t.value):cur.delete(t.value);s.ui.bprocs=D5.processes.map(p=>p.id).filter(id=>cur.has(id));save();render()}
+  else if(t.dataset.d5==='bws'){s.ui.bws=t.value;save()}
+  else if(t.id==='d5bLists'){s.ui.blists=t.checked;save()}});
