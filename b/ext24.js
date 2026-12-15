@@ -7,8 +7,9 @@ const D5_EDITION_APPS=['d365fo','d365ce'];
 function edAll(){return st.edition==='all'}
 function avoEdition(e){st.edition=e==='all'?'all':'d365';save();render()}
 function appsShown(){return edAll()?APPLIST:APPLIST.filter(a=>D5_EDITION_APPS.includes(a.id))}
-function hubTabs24(t){if(edAll())return t;return [['engine','layers','D365 engine'],['rules','shield','Business rules'],['impact','zap','Release impact'],['fit','target','Fit Check'],['feed','clock','Change feed'],...t.filter(x=>x[0]!=='standard')]}
-const D5_TABS=['engine','rules','impact','fit','feed'];
+function hubTabs24(t){if(edAll())return t;let n=0,tone='go';try{const I=d5Impact();n=I.rows.filter(r=>(r.label==='confirmed'&&!r.accepted)||r.label==='mapped'||r.label==='possible').length;tone=I.verdict[0]}catch(e){}
+  return [['engine','layers','D365 engine'],['org','user','Organization'],['fit','target','Fit Check'],['impact','zap',`Release impact <span class="d5tb d5tb-${tone}" title="${n?n+' change'+(n===1?'':'s')+' to look at':'Ready'}">${n}</span>`],['records','folder','Projects & records']]}
+const D5_TABS=['engine','org','fit','impact','records'];
 const MSL='https://learn.microsoft.com/en-us/dynamics365/';
 const D5_SRC={fo:['Dynamics 365 Finance and Supply Chain documentation',MSL+'supply-chain/'],fin:['Dynamics 365 Finance documentation',MSL+'finance/'],bpc:['Microsoft Business process catalog',MSL+'guidance/business-processes/overview'],sales:['Dynamics 365 Sales documentation',MSL+'sales/'],cs:['Dynamics 365 Customer Service documentation',MSL+'customer-service/']};
 
@@ -135,10 +136,18 @@ function d5Impact(){const s=D5S();const upd=d5Updates().find(u=>u.id===s.impact.
   return {upd,rows,n,verdict,profile:prof,fp:d5Hash({engine:D5_VERSION,upd:upd.id,modules:[...s.modules].sort(),features:[...(prof.featuresOn||[])].sort(),run:run?run.items:null})}}
 
 /* ---------- views ---------- */
-function viewHub(){const s=D5S();if(edAll())return viewHubPacks24();if(!st.hubTab||st.hubTab==='standard')st.hubTab='engine';
-  if(!D5_TABS.includes(st.hubTab))return viewHubPacks24().replace(/<span class="chip"><span class="pulse"><\/span> Learning continuously<\/span>|<span class="chip">\d+ standard packs?<\/span>/,d5Chip());
-  const h=viewHubBase().replace(/<span class="chip"><span class="pulse"><\/span> Learning continuously<\/span>/,d5Chip());
-  const body={engine:d5Engine,rules:d5RulesView,impact:d5ImpactView,fit:d5FitView,feed:d5FeedView}[st.hubTab]();return h+`<div class="d5wrap">${body}</div>`}
+function viewHub(){const s=D5S();if(edAll())return viewHubPacks24();
+  const legacy={standard:['engine'],rules:['org','rules'],feed:['records','feed'],project:['records','project'],specs:['records','specs']}[st.hubTab||'standard'];
+  if(legacy){st.hubTab=legacy[0];if(legacy[0]==='org')s.ui.orgSub=legacy[1];if(legacy[0]==='records')s.ui.recSub=legacy[1]}
+  if(!D5_TABS.includes(st.hubTab))st.hubTab='engine';
+  const full=viewHubBase().replace(/<span class="chip"><span class="pulse"><\/span> Learning continuously<\/span>/,d5Chip());const head=full.slice(0,full.indexOf('</nav>')+6);
+  const sub=(key,cur,opts)=>`<nav class="d5subnav">${opts.map(([k,ic,l])=>`<button class="${cur===k?'on':''}" data-act="d5-sub" data-k="${key}" data-v="${k}">${ico(ic,14)} ${l}</button>`).join('')}</nav>`;
+  let body;
+  if(st.hubTab==='org'){const k=s.ui.orgSub||'rules';body=sub('orgSub',k,[['rules','shield',`Business rules <span class="d5tc">${s.rules.filter(r=>r.status==='active').length}</span>`],['know','book','Company knowledge']])+(k==='rules'?d5RulesView():d5BaseBody('org'))}
+  else if(st.hubTab==='records'){const k=s.ui.recSub||'project';body=sub('recSub',k,[['project','grid','Projects'],['specs','docs','Specs library'],['feed','clock','Change feed']])+(k==='feed'?d5FeedView():d5BaseBody(k))}
+  else body={engine:d5Engine,impact:d5ImpactView,fit:d5FitView}[st.hubTab]();
+  return head+`<div class="d5wrap">${body}</div>`}
+function d5BaseBody(tab){const keep=st.hubTab;st.hubTab=tab;let h;try{h=viewHubPacks24()}finally{st.hubTab=keep}const i=h.indexOf('</nav>');return `<div class="d5base">${h.slice(i+6)}</div>`}
 function d5Chip(){return `<span class="chip">${ico('layers',13)} Dynamics 365 engine ${D5_VERSION}</span><span class="chip">${ico('check',13)} Deterministic: same inputs, same results</span>`}
 function d5Kpi(n,l,sub){return `<div class="d5kpi"><b>${n}</b><span>${esc(l)}</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 function d5Engine(){const s=D5S();const procs=d5Inscope();const steps=procs.flatMap(p=>p.steps);const tests=steps.flatMap(x=>x.tests);
@@ -186,7 +195,8 @@ function d5RuleCard(r){const conf=d5Conflicts(r);const gap=d5ConfigGap(r);const 
     ${gap?`<div class="d5warn">${ico('alert',14)} Configuration differs: ${esc(gap)}</div>`:''}
     <div class="d5checks"><div class="sidelabel">Checks generated${t?` · added to ${esc(t.id)} ${esc(t.name)}`:''}</div>${d5Checks(r).map((c,i)=>`<div class="d5chk"><span class="d5cn">${i+1}</span><span class="grow">${esc(c.input)}</span><span class="d5arrow">→</span><span class="grow">${esc(c.expect)}</span></div>`).join('')}</div></section>`}
 
-function d5FitView(){const s=D5S();const steps=[['connect','Connect'],['discover','Discover'],['run','Run'],['report','Report']];const cur=s.ui.fitStep;const idx=steps.findIndex(x=>x[0]===cur);
+function d5FitView(){return `<div class="d5intro"><b>Prebuilt D365 libraries, customised to your environment.</b> <span class="faint">Connect your sandbox, see what fits, and build test cases that run on your system.</span></div>`+d5FitViewBase()}
+function d5FitViewBase(){const s=D5S();const steps=[['connect','Connect'],['discover','Discover'],['run','Run'],['report','Report']];const cur=s.ui.fitStep;const idx=steps.findIndex(x=>x[0]===cur);
   const nav=`<nav class="d5steps">${steps.map(([k,l],i)=>`<span class="d5stp ${i===idx?'on':''} ${i<idx?'done':''}"><i>${i<idx?ico('check',12):i+1}</i>${l}</span>`).join('<b class="d5sep"></b>')}</nav>`;
   const body={connect:d5FitConnect,discover:d5FitDiscover,run:d5FitRunView,report:d5FitReport}[cur]();return nav+body}
 function d5FitConnectDemo(){const c=D5S().ui.conn;const err=D5S().ui.connErr;
@@ -238,7 +248,13 @@ function d5ImpactViewBase(){const s=D5S();const I=d5Impact();const v=I.verdict;c
    <details class="panel d5how"><summary><b>About this analysis</b><span class="faint xs">Profile: ${esc(I.profile.name)} · fingerprint <code>${esc(I.fp)}</code></span></summary>
     <p class="faint sm">${esc(I.upd.note)}</p>${!d5Profile()?`<p class="sm">No system profile yet, so feature-based changes can’t be ruled out. <button class="d5link" data-act="d5-goto" data-v="fit">Run the Fit Check discovery</button></p>`:''}
     <div class="d5rules">${order.map(k=>`<div><b>${D5_PLAIN[k][0]}</b> ${esc(D5_PLAIN[k][2])}.</div>`).join('')}</div></details>`}
-function d5FeedView(){const f=D5S().feed;return `<section class="panel"><div class="between"><h2>Change feed</h2><span class="faint xs">Every change to your engine knowledge, newest first. Nothing changes silently.</span></div>${f.length?f.map(x=>`<div class="d5feed"><span class="d5fk">${esc(x.kind)}</span><div class="grow">${esc(x.text)}<div class="faint xs">${esc(new Date(x.at).toLocaleString())}${x.by?` · ${esc(x.by)}`:''}${x.src?` · ${esc(x.src)}`:''}</div></div></div>`).join(''):`<div class="d5empty">${ico('clock',26)}<p class="faint">Nothing yet. Approvals, Fit Checks and impact runs appear here.</p></div>`}</section>`}
+const D5_FEEDIC={Rules:'shield','Fit Check':'target',Discovery:'search','Customer layer':'layers',Author:'import','Release impact':'zap',Scope:'settings'};
+function d5FeedView(){const s=D5S();const all=s.ui.feedAll;const raw=s.feed.filter(x=>all||x.kind!=='Scope');
+  const items=[];raw.forEach(x=>{const key=x.kind+'|'+x.text.replace(/\(fingerprint [0-9a-f]+\)|fingerprint [0-9a-f]+/g,'').replace(/\d+ of \d+/,'#');const last=items[items.length-1];if(!all&&last&&last.key===key){last.n++;return}items.push({...x,key,n:1})});
+  const day=d=>{const t=new Date(d);const today=new Date();const y=new Date(Date.now()-864e5);return t.toDateString()===today.toDateString()?'Today':t.toDateString()===y.toDateString()?'Yesterday':t.toLocaleDateString(undefined,{day:'numeric',month:'long'})};
+  let cur='';const rows=items.slice(0,all?300:40).map(x=>{const d=day(x.at);const hd=d!==cur?`<div class="d5fday">${d}</div>`:'';cur=d;return hd+`<div class="d5feed"><span class="d5fic">${ico(D5_FEEDIC[x.kind]||'clock',14)}</span><div class="grow">${esc(all?x.text:x.text.replace(/\s*\(fingerprint [0-9a-f]+\)|;?\s*fingerprint [0-9a-f]+/g,''))}${x.n>1?` <span class="faint xs">· ${x.n} times</span>`:''}<div class="faint xs">${esc(new Date(x.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}${x.by?` · ${esc(x.by)}`:''}</div></div></div>`}).join('');
+  return `<section class="panel"><div class="between"><h2>Change feed</h2><label class="d5tech"><input type="checkbox" data-d5="feedall" ${all?'checked':''}> Show all activity</label></div>
+   <p class="faint xs">Approvals, Fit Checks, imports and update checks. Repeats are grouped.</p>${items.length?rows:`<div class="d5empty">${ico('clock',26)}<p class="faint">Nothing yet. Approvals, Fit Checks and update checks appear here.</p></div>`}</section>`}
 
 /* ---------- Migrate: D365 edition shows the D365 sources only ---------- */
 function mgTool(){if(edAll())return mgToolBase23();const keep=MG_TOOLS.filter(t=>t.k==='rsat'||t.k==='manual');
@@ -257,7 +273,8 @@ function d5Run(){const s=D5S();const res=d5FitRun(s.profile,s.modules);s.ui.runn
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act^="d5-"]');if(!a||/^d5-build/.test(a.dataset.act))return;e.stopImmediatePropagation();e.preventDefault();const s=D5S();const act=a.dataset.act,v=a.dataset.v;
   switch(act){
    case 'd5-proc':s.ui.proc=v;break;
-   case 'd5-goto':st.hubTab=v;break;
+   case 'd5-goto':if(v==='rules'){st.hubTab='org';s.ui.orgSub='rules'}else st.hubTab=v;break;
+   case 'd5-sub':s.ui[a.dataset.k]=v;break;
    case 'd5-rule-sample':s.ui.draft={text:D5_SAMPLE,src:'Sample policy (demo)'};break;
    case 'd5-rule-read':{const t=(document.getElementById('d5RuleText')||{}).value||'';const src=((document.getElementById('d5RuleSrc')||{}).value||'').trim()||'Pasted text';if(t.trim().length<12){toast('Paste at least one full sentence.');return}
      const r=d5AddRules(t,src);s.ui.skipped=r.skipped;s.ui.draft={};toast(r.added?`${r.added} rule${r.added>1?'s':''} proposed. Approve each one to make it active.`:'No new rules found in that text.');break}
@@ -284,6 +301,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
   if(t.dataset.d5==='mod'){const set=new Set(s.modules);t.checked?set.add(t.value):set.delete(t.value);s.modules=D5.modules.map(m=>m.id).filter(m=>set.has(m));d5Feed('Scope',`Modules in scope: ${s.modules.map(m=>D5.modules.find(x=>x.id===m).name).join(', ')||'none'}`);save();render();return}
   if(t.dataset.d5==='tech'){s.ui.tech=t.checked;save();render();return}
   if(t.dataset.d5==='itech'){s.ui.itech=t.checked;save();render();return}
+  if(t.dataset.d5==='feedall'){s.ui.feedAll=t.checked;save();render();return}
   if(t.dataset.d5==='conn'){s.ui.conn[t.dataset.v]=t.value;s.ui.connErr='';save();return}
   if(t.dataset.d5==='owner'){const r=s.rules.find(x=>x.id===t.dataset.v);if(r){r.owner=t.value.trim();save()}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='d5RuleText'||t.id==='d5RuleSrc'){const s=D5S();s.ui.draft=s.ui.draft||{};s.ui.draft[t.id==='d5RuleText'?'text':'src']=t.value}

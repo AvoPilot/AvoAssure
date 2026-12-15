@@ -26,7 +26,8 @@ const { chromium } = require('playwright');
   /* 2. Knowledge Hub opens on the D365 engine */
   await p.click('[data-act="nav-hub"]'); await p.waitForTimeout(300);
   const tabs = await p.$$eval('.htabs .ht', a => a.map(x => x.innerText.trim())); console.log('TABS', tabs.join(' | '));
-  if (tabs.slice(0, 5).join('|') !== 'D365 engine|Business rules|Release impact|Fit Check|Change feed' || tabs.includes('Standard')) fail('engine tabs');
+  if (tabs.map(t => t.replace(/\s*\d+$/, '')).join('|') !== 'D365 engine|Organization|Fit Check|Release impact|Projects & records') fail('engine tabs');
+  if (!/^Release impact\s*\d+$/.test(tabs[3])) fail('release impact shows a number beside its title');
   const outs = await p.$$eval('.d5out', a => a.map(x => x.innerText.replace(/\s+/g, ' '))); console.log('OUTCOMES', outs.join(' / '));
   if (!/5 Business processes covered 20 steps · 22 ready-made tests/.test(outs[0]) || !/0\/20 Steps proven/.test(outs[1]) || !/0% proven/.test(await txt('.d5ring'))) fail('executive overview counts');
   if (await p.$('.d5nc')) fail('overview has no “What to do next” section');
@@ -36,7 +37,7 @@ const { chromium } = require('playwright');
   await tap('.d5mod input[value="ce"]'); if ((await p.$$eval('.d5pcard', a => a.length)) !== 3) fail('module scope changes processes'); await tap('.d5mod input[value="ce"]');
 
   /* 3. Business rules */
-  await tap('[data-act="hub-tab"][data-v="rules"]'); await tap('[data-act="d5-rule-sample"]'); await tap('[data-act="d5-rule-read"]');
+  await tap('[data-act="hub-tab"][data-v="org"]'); await tap('[data-act="d5-sub"][data-v="rules"]'); await tap('[data-act="d5-rule-sample"]'); await tap('[data-act="d5-rule-read"]');
   const rules = await p.$$eval('.d5rule', a => a.map(x => x.querySelector('.d5stmt').innerText)); console.log('RULES', rules.length, rules.join(' | '));
   if (rules.length !== 4) fail('four rules read from the sample; the travel sentence is left out');
   if (!/1 sentence didn’t match/.test(await txt('.d5wrap'))) fail('unmatched sentence reported');
@@ -87,7 +88,7 @@ const { chromium } = require('playwright');
   await S('7_author'); await p.click('[data-act="nav-hub"]'); await p.waitForTimeout(200); await tap('[data-act="hub-tab"][data-v="fit"]');
   await tap('[data-act="d5-build-go"]'); const n2 = await p.evaluate(() => st.workspaces[st.d5.imported.ws].author.cases.filter(x => x.d5Key).length); if (n2 !== 22) fail('import again updates, never duplicates');
   /* rule configuration gap now that the system profile is known */
-  await tap('[data-act="hub-tab"][data-v="rules"]'); if (!/approval workflow starts at 25,000 USD; this rule says 50,000 USD/.test(await txt(br1))) fail('configuration gap');
+  await tap('[data-act="hub-tab"][data-v="org"]'); await tap('[data-act="d5-sub"][data-v="rules"]'); if (!/approval workflow starts at 25,000 USD; this rule says 50,000 USD/.test(await txt(br1))) fail('configuration gap');
 
   /* 5. Release impact */
   await tap('[data-act="hub-tab"][data-v="impact"]');
@@ -102,7 +103,9 @@ const { chromium } = require('playwright');
   await S('5_impact');
 
   /* 6. Change feed, and Migrate shows D365 sources */
-  await tap('[data-act="hub-tab"][data-v="feed"]'); const feed = await p.$$eval('.d5feed', a => a.length); console.log('FEED', feed); if (feed < 8) fail('change feed');
+  await tap('[data-act="hub-tab"][data-v="records"]'); await tap('[data-act="d5-sub"][data-v="feed"]'); const feed = await p.$$eval('.d5feed', a => a.length); console.log('FEED', feed); if (feed < 6) fail('change feed');
+  if (await p.$$eval('.d5feed', a => a.some(x => /^Modules in scope/.test(x.innerText)))) fail('scope changes hidden from the feed by default');
+  await tap('[data-act="d5-sub"][data-v="project"]'); await tap('[data-act="hub-tab"][data-v="org"]'); await tap('[data-act="d5-sub"][data-v="know"]'); if (!/Add knowledge/.test(await txt('.d5wrap'))) fail('company knowledge under Organization');
   await S('6_feed');
   await p.click('#migBtn'); await p.waitForTimeout(300); const tools = await p.$$eval('.mgtool .mgtt b', a => a.map(x => x.textContent)); console.log('MIGRATE', tools.join(', '));
   if (tools.join(',') !== 'RSAT,Manual test cases') fail('Migrate shows D365 sources only');
