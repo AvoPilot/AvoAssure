@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/jszip/, r => r.fulfill({ path: ROOT + '/avo/static/jszip.min.js', contentType: 'text/javascript' })); await p.route(/fonts\.g/, r => r.abort());
   await p.goto('http://localhost:8080/avo-test.html'); await p.waitForTimeout(500);
-  await p.click('[data-act="demo-user"] >> nth=0'); await p.fill('input[type=password]', 'avoassure'); await p.click('[data-act="login"]'); await p.waitForTimeout(700);
+  await p.click('[data-act="demo-user"] >> nth=0'); await p.fill('input[type=password]', 'avoassure'); await p.click('[data-act="login"]'); await p.waitForTimeout(700);await p.evaluate(()=>{if(typeof avoEdition==='function')avoEdition('all')});await p.waitForTimeout(200);
   await p.locator('input.field').first().fill('RSAT migration'); await p.click('[data-act="apps-open"]'); await p.check('[data-act="app-ck"][data-v="d365fo"]'); await p.click('[data-act="apps-done"]').catch(() => { });
   await p.click('[data-act="create-ws"]'); await p.waitForTimeout(600);
   await p.evaluate(() => { const w = W(); w.envs = [{ id: 'ENV1', name: 'UAT', url: 'http://127.0.0.1:8765/d365.html', user: 'admin@contoso.com', vars: [] }]; envSecrets['ENV1:pw'] = 'pw123'; w.envSel = 'ENV1'; st.settings = st.settings || {}; st.settings.bridgePort = 47199; save() });

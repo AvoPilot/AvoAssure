@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route(/jszip/,r=>r.fulfill({path:ROOT+'/avo/static/jszip.min.js',contentType:'text/javascript'}));await p.route(/fonts\.g/,r=>r.abort());
 await p.goto('http://localhost:8080/pailot.html');await p.waitForTimeout(500);
-await p.click('[data-act="demo-user"] >> nth=0');await p.fill('input[type=password]','pailot');await p.click('[data-act="login"]');await p.waitForTimeout(700);
+await p.click('[data-act="demo-user"] >> nth=0');await p.fill('input[type=password]','pailot');await p.click('[data-act="login"]');await p.waitForTimeout(700);await p.evaluate(()=>{if(typeof avoEdition==='function')avoEdition('all')});await p.waitForTimeout(200);
 await p.locator('input.field').first().fill('Validation');await p.click('[data-act="apps-open"]');await p.check('[data-act="app-ck"][data-v="d365fo"]');await p.click('[data-act="apps-done"]').catch(()=>{});await p.click('[data-act="create-ws"]');await p.waitForTimeout(600);
 await p.locator('text=Manual tests, BRD, SRS, PDF, Excel').click();await p.locator('input[type=file]').first().setInputFiles(ROOT+'/t/d365/E_eg.docx');await p.waitForTimeout(1500);
 const shot=async n=>{await p.waitForTimeout(400);await p.screenshot({path:`${ROOT}/t/v_${n}.png`});console.log(n,'errors so far',errs.length)};

@@ -128,8 +128,32 @@ async function notes(b) {
   if (!p.items.length) throw new Error('No release items were found on that page. Paste the notes instead.');
   return { ok: true, url: u.toString(), title: p.title, items: p.items, at: new Date().toISOString() };
 }
+/* Bring your own LLM: the browser holds the key in memory and sends it per call; nothing is stored here.
+   Only the user's request text goes to the model; the answer is a small JSON intent, never data. */
+const LLM_SYSTEM = 'You turn a request for Dynamics 365 test data into JSON. Reply with JSON only: {"verb":"add"|"check"|"replace","kind":"cust"|"vend"|"item"|"so","n":number,"neg":boolean,"grp":string,"cur":string}. cust = customers or buyers, vend = vendors or suppliers, item = products or items, so = sales orders. neg is true for blocked or on-hold records. If the request is not about test data, reply {"kind":null}.';
+async function llmChat(b, system, user, maxTokens) {
+  const p = b.provider, model = String(b.model || '').trim(), key = String(b.key || ''); if (!model || !key) throw new Error('Enter the model and the API key.');
+  const ep = trim(b.endpoint || ''); const base = process.env.AVO_LLM_BASE ? trim(process.env.AVO_LLM_BASE) : '';
+  const okUrl = u => (process.env.AVO_TEST ? /^https?:\/\/.+/i : /^https:\/\/.+/i).test(u);
+  let url, headers = { 'Content-Type': 'application/json' }, body;
+  if (p === 'anthropic') { url = (base || ep || 'https://api.anthropic.com') + '/v1/messages'; headers['x-api-key'] = key; headers['anthropic-version'] = '2023-06-01'; body = { model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }; }
+  else if (p === 'azure') { if (!ep && !base) throw new Error('Enter the Azure OpenAI endpoint.'); url = `${base || ep}/openai/deployments/${encodeURIComponent(model)}/chat/completions?api-version=2024-06-01`; headers['api-key'] = key; body = { max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }; }
+  else { url = (base || ep || 'https://api.openai.com/v1') + '/chat/completions'; headers.Authorization = 'Bearer ' + key; body = { model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }; }
+  if (!okUrl(url)) throw new Error('The model endpoint must start with https://');
+  const t0 = Date.now(); const r = await http(url, { method: 'POST', headers, body: JSON.stringify(body) }, 'the model');
+  if (r.status === 401 || r.status === 403) throw new Error(`The model refused the key (${r.status}).`); if (!r.ok) throw new Error(`The model returned ${r.status}${r.body && r.body.error ? ': ' + (r.body.error.message || r.body.error) : ''}.`);
+  const B = r.body || {}; const text = p === 'anthropic' ? ((B.content || []).map(c => c.text || '').join('')) : (((B.choices || [])[0] || {}).message || {}).content || '';
+  return { text: String(text), ms: Date.now() - t0, model: B.model || model };
+}
+async function llm(path, b) {
+  if (path === '/llm/test') { const r = await llmChat(b, 'Reply with the single word OK.', 'Connection test', 5); return { ok: true, model: r.model, ms: r.ms }; }
+  const text = String(b.text || '').slice(0, 500); const r = await llmChat(b, LLM_SYSTEM, text, 120); const m = r.text.match(/\{[\s\S]*\}/); let j = null; try { j = m ? JSON.parse(m[0]) : null; } catch (e) { }
+  if (!j || !['cust', 'vend', 'item', 'so'].includes(j.kind)) return { ok: true, intent: null };
+  const n = Math.max(1, Math.min(20, parseInt(j.n, 10) || 1));
+  return { ok: true, intent: { verb: ['add', 'check', 'replace'].includes(j.verb) ? j.verb : 'add', kind: j.kind, n, neg: !!j.neg, grp: String(j.grp || '').slice(0, 20).toUpperCase(), cur: String(j.cur || '').slice(0, 3).toUpperCase() } };
+}
 async function handleD365(path, body) {
-  try { if (path === '/d365/discover') return await discover(body || {}); if (path === '/d365/notes') return await notes(body || {}); if (path === '/d365/data') return await data(body || {}); return { ok: false, reason: 'Unknown request' }; }
+  try { if (path === '/d365/discover') return await discover(body || {}); if (path === '/d365/notes') return await notes(body || {}); if (path === '/d365/data') return await data(body || {}); if (path === '/llm/test' || path === '/llm/intent') return await llm(path, body || {}); return { ok: false, reason: 'Unknown request' }; }
   catch (e) { return { ok: false, reason: e.message }; }
 }
 module.exports = { handleD365, _test: { parseNotes } };

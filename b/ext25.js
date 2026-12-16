@@ -247,7 +247,7 @@ async function d6Ask(text){const s=D5S();const q=d6Parse(text);
   T.forEach(({c,t})=>{const kcol=src.key;const used=new Set(t.rows.map(r=>String((r.v||{})[kcol]||'')));const base=(t.rows.find(r=>r.id==='std')||t.rows[0]||{v:{}}).v;
     const pick=usable.filter(r=>!used.has(String(r.id))).slice(0,q.n);if(pick.length<q.n)short=Math.max(short,q.n-pick.length);
     if(q.verb==='replace'){const tgt=t.rows.find(r=>r.id==='std')||t.rows[0];if(tgt&&pick[0]){d6Fill(t,tgt,q.kind,pick[0]);tgt.d6={kind:q.kind,id:pick[0].id,at:new Date().toISOString(),live:!!d6Pool[q.kind].live};added.push({c:c.name,ids:[pick[0].id]})}return}
-    pick.forEach(r=>{const v={...base,'Expected result':q.neg?'Blocked: the '+src.one+' is on hold':''};const row={id:`d6-${q.kind}-${r.id}`,kind:`${q.neg?'Negative · ':''}${src.one} ${r.id} · from D365`,v,d6:{kind:q.kind,id:r.id,at:new Date().toISOString(),live:!!d6Pool[q.kind].live}};d6Fill(t,row,q.kind,r);t.rows.push(row)});
+    pick.forEach(r=>{const v={...base,'Expected result':q.neg?'Blocked: the '+src.one+' is on hold':''};const row={id:`d6-${q.kind}-${r.id}`,kind:q.neg?'negative':'positive',v,d6:{kind:q.kind,id:r.id,at:new Date().toISOString(),live:!!d6Pool[q.kind].live}};d6Fill(t,row,q.kind,r);t.rows.push(row)});
     if(pick.length){t.updated=now();added.push({c:c.name,ids:pick.map(r=>r.id)})}});
   const tot=added.reduce((a,x)=>a+x.ids.length,0);
   if(tot){if(typeof log==='function')log(w,`Test data: ${tot} ${src.one} record${tot===1?'':'s'} added from ${d6Pool[q.kind].live?'D365':'the demo sandbox'} (“${String(text).slice(0,80)}”)`);d5Feed('Test data',`${tot} ${src.one} record${tot===1?'':'s'} added to ${added.length===1?added[0].c:d6Pl(added.length,'test')} from ${s.profile.name}`,s.profile.name)}
@@ -304,7 +304,7 @@ window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.clo
   const stop=()=>{e.stopImmediatePropagation();e.preventDefault()};const s=D5S();
   if(act==='nav-hub'){stop();st.view='hub';st.hubTab=d6Ids(D6_HUB).includes(s.ui.lastHub)?s.ui.lastHub:'std';save();render();return}
   if(act==='nav-engine'){stop();st.view='hub';st.hubTab=d6Ids(D6_ENG).includes(s.ui.lastEng)?s.ui.lastEng:'engine';save();render();return}
-  if(act==='d5-goto'){stop();if(v==='rules'){st.hubTab='org';s.ui.orgSub='rules'}else st.hubTab=v==='engine'&&!d6IsEng()?'std':v;save();render();return}
+  if(act==='d5-goto'&&st.view!=='admin'){stop();if(v==='rules'){st.hubTab='org';s.ui.orgSub='rules'}else st.hubTab=v==='engine'&&!d6IsEng()?'std':v;save();render();return}
   if(act==='d5l-discover'){stop();await d6LiveDiscover();save();render();return}
   if(act==='d5-fit-connect'){s.ui.sysEdit=false;d6Pool={};return}
   if(!/^d6-/.test(act))return;stop();
