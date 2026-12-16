@@ -10,7 +10,10 @@ const MOCK = fs.readFileSync(ROOT + '/mock/d365.html');
 const seen = { token: 0, secret: '', data: [] };
 const DATA = {
   LegalEntities: [{ LegalEntityId: 'USMF', Name: 'Contoso Entertainment System USA' }, { LegalEntityId: 'DEMF', Name: 'Contoso Germany' }],
-  CustomersV3: [{ CustomerAccount: 'US-002', CustomerGroupId: '10', dataAreaId: 'usmf' }, { CustomerAccount: 'US-001', CustomerGroupId: '10', dataAreaId: 'usmf' }],
+  CustomersV3: [{ CustomerAccount: 'US-002', CustomerGroupId: '10', SalesCurrencyCode: 'USD', OnHoldStatus: 'No', OrganizationName: 'Stand-in Two', dataAreaId: 'usmf' }, { CustomerAccount: 'US-001', CustomerGroupId: '10', SalesCurrencyCode: 'USD', OnHoldStatus: 'No', dataAreaId: 'usmf' },
+    { CustomerAccount: 'US-003', CustomerGroupId: '20', SalesCurrencyCode: 'EUR', OnHoldStatus: 'No', dataAreaId: 'usmf' }, { CustomerAccount: 'US-004', CustomerGroupId: '20', SalesCurrencyCode: 'USD', OnHoldStatus: 'All', dataAreaId: 'usmf' }],
+  FeatureManagementStates: [{ Name: 'Vendor invoice automation', IsEnabled: true }, { Name: 'Global inventory accounting', IsEnabled: false }],
+  WorkflowConfigurations: [{ Name: 'Purchase order approval', TemplateName: 'PurchTableTemplate', IsActive: 'Yes', dataAreaId: 'usmf' }],
   VendorsV2: [{ VendorAccountNumber: 'US-101', VendorGroupId: '10', dataAreaId: 'usmf' }],
   ReleasedProductsV2: [{ ItemNumber: 'D0001', dataAreaId: 'usmf' }, { ItemNumber: '1000', dataAreaId: 'usmf' }],
   Warehouses: [{ WarehouseId: '11', dataAreaId: 'usmf' }, { WarehouseId: '13', dataAreaId: 'usmf' }]
@@ -37,13 +40,18 @@ const stub = http.createServer((req, res) => {
   const tap = async sel => { await p.waitForSelector(sel); await p.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'center' }), sel); await p.click(sel); await p.waitForTimeout(200); };
   const txt = async sel => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
   const conn = async (k, v) => { await p.fill(`[data-d5="conn"][data-v="${k}"]`, v); await p.dispatchEvent(`[data-d5="conn"][data-v="${k}"]`, 'change'); };
-  await p.click('[data-act="nav-hub"]'); await p.waitForTimeout(300); await tap('[data-act="hub-tab"][data-v="fit"]');
+  await p.click('#engBtn'); await p.waitForTimeout(300); await tap('[data-act="hub-tab"][data-v="system"]');
   await tap('[data-act="d5l-mode"][data-v="live"]');
   await conn('name', 'Contoso UAT (stand-in)'); await conn('url', 'http://localhost:8799'); await conn('le', 'USMF'); await conn('tenant', 'tenant-1'); await conn('clientId', 'client-1'); await conn('user', 'demo');
   await tap('[data-act="d5l-discover"]'); if (!/Enter the tenant ID, client ID and client secret/.test(await txt('.d5wrap'))) fail('secret required');
   await p.fill('#d5Secret', 'S3CRET-value'); await p.fill('#d5Pw', 'Pw-123');
+  await tap('[data-act="d5l-discover"]'); await p.waitForSelector('.d6feat', { timeout: 30000 }).catch(async () => console.log('DISCOVER ERROR', await p.evaluate(() => st.d5.ui.connErr)));
+  const cfg = await p.evaluate(() => ({ on: st.d5.profile.featuresOn, off: st.d5.profile.featuresOff, known: st.d5.profile.featuresKnown, wf: st.d5.profile.wfList.map(x => x.name + ':' + x.active), ns: st.d5.profile.numberSequences }));
+  console.log('CONFIG', JSON.stringify(cfg));
+  if (cfg.on.join() !== 'Vendor invoice automation' || cfg.off.join() !== 'Global inventory accounting' || !cfg.known || cfg.wf.join() !== 'Purchase order approval:true' || cfg.ns !== null) fail('live configuration read: features and workflows; number sequences reported as not readable');
+  if (!/Purchase order approval/.test(await txt('.d5wrap'))) fail('workflows shown');
+  await tap('[data-act="hub-tab"][data-v="fit"]');
   for (const id of ['P2P', 'R2R', 'L2O', 'C2R']) { await tap(`[data-d5="fproc"][value="${id}"]`); }
-  await tap('[data-act="d5l-discover"]'); await p.waitForSelector('[data-act="d5l-run"]', { timeout: 30000 }).catch(async () => console.log('DISCOVER ERROR', await p.evaluate(() => st.d5.ui.connErr)));
   const disc = await p.evaluate(() => st.d5.profile); console.log('DISCOVERY', JSON.stringify({ le: disc.legalEntities, c: disc.master.customers, i: disc.master.items, wh: disc.master.defaultWarehouse, read: disc.read.map(r => r.entity + ':' + r.status) }));
   if (seen.secret !== 'S3CRET-value' || disc.legalEntities.join() !== 'DEMF,USMF' || disc.master.customers[0] !== 'US-001' || disc.read.find(r => r.entity === 'InventWarehouseOnHandV2').status !== 'not available') fail('discovery reads the entities');
   if (!/Run 8 tests on your sandbox/.test(await txt('[data-act="d5l-run"]'))) fail('only the chosen process runs');
@@ -57,12 +65,19 @@ const stub = http.createServer((req, res) => {
   await tap('[data-act="d5-fit-accept"]'); await p.selectOption('[data-d5="bws"]', 'new'); await p.dispatchEvent('[data-d5="bws"]', 'change'); await tap('[data-act="d5-build-go"]');
   const built = await p.evaluate(() => { const w = st.workspaces[st.d5.imported.ws]; const c = w.author.cases.find(x => x.d5Key === 'O2C-03'); const t = w.author.tables.find(x => x.id === c.table); return { n: w.author.cases.filter(x => x.d5Key).length, cust: t.rows[0].v['Customer account'], item: t.rows[0].v['Item number'] } });
   console.log('BUILT', JSON.stringify(built)); if (built.n !== 8 || built.cust !== 'US-001') fail('test cases use the discovered data');
+  /* test data through the D365 APIs */
+  await tap('[data-act="hub-tab"][data-v="data"]'); await p.fill('#d6Ask', 'Add 2 more customers'); await tap('[data-act="d6-ask"]');
+  await p.waitForFunction(() => st.d5.ui.dres || st.d5.ui.derr, null, { timeout: 30000 });
+  const td = await p.evaluate(() => ({ err: st.d5.ui.derr, res: st.d5.ui.dres && st.d5.ui.dres.added, rows: (() => { const w = st.workspaces[st.d5.imported.ws]; const t = w.author.tables.find(x => x.id === w.author.cases.find(c => c.d5Key === 'O2C-01').table); return t.rows.map(r => r.v['Customer account'] + '/' + r.v['Currency'] + (r.d6 && r.d6.live ? '/live' : '')) })() }));
+  console.log('TEST DATA', JSON.stringify(td));
+  if (td.rows.join() !== 'US-001/USD,US-002/USD/live,US-003/EUR/live' || !seen.data.filter(x => x === 'CustomersV3').length) fail('customers read through the API, checked and mapped (US-004 on hold left out)');
+  if (/Stand-in Two/.test(await p.evaluate(() => JSON.stringify(localStorage)))) fail('records from D365 stay in memory');
   /* release notes from a Learn page, mapped and checked */
   await tap('[data-act="hub-tab"][data-v="impact"]'); await tap('[data-act="d5l-notes-open"]'); await p.fill('#d5NotesUrl', 'http://localhost:8799/notes'); await tap('[data-act="d5l-notes-fetch"]'); await p.waitForTimeout(800);
-  const labs = await p.$$eval('.d5ich', a => a.map(x => x.querySelector('.d5ilab').innerText + ': ' + x.querySelector('b').innerText)); console.log('NOTES', labs.join(' | '));
+  const labs = await p.$$eval('.d5ich', a => a.map(x => x.querySelector('.d5ilab').textContent + ': ' + x.querySelector('b').textContent)); console.log('NOTES', labs.join(' | '));
   if (!labs.some(x => /^To check: Sales order header validation/.test(x)) || !labs.some(x => /^Please review: Warehouse app/.test(x)) || !labs.some(x => /^Not relevant to you: Project timesheet/.test(x))) fail('release notes mapped');
   await tap('[data-act="d5l-imprun"]'); for (let i = 0; i < 200; i++) { await p.waitForTimeout(2000); if (await p.evaluate(() => st.d5.impact.run && st.d5.impact.run.live)) break; }
-  await p.waitForTimeout(500); const after = await p.$$eval('.d5ich', a => a.map(x => x.querySelector('.d5ilab').innerText + ': ' + x.querySelector('b').innerText)); console.log('CHECKED', after[0], '|', after[1]);
+  await p.waitForTimeout(500); const after = await p.$$eval('.d5ich', a => a.map(x => x.querySelector('.d5ilab').textContent + ': ' + x.querySelector('b').textContent)); console.log('CHECKED', after[0], '|', after[1]);
   if (!after.some(x => /^(Changes confirmed|No change found): Sales order header/.test(x))) fail('affected tests run on the updated sandbox');
   console.log('ERRORS', JSON.stringify(errs)); if (errs.length) fail('page errors');
   if (!process.exitCode) console.log('D365 LIVE OK');

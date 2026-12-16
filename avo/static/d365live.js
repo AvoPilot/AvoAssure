@@ -30,6 +30,44 @@ const READS = [
   { key: 'warehouses', entity: 'Warehouses', select: 'WarehouseId,dataAreaId', top: 50 },
   { key: 'onhand', entity: 'InventWarehouseOnHandV2', select: '', top: 200 }];
 const pick = (row, re) => { const k = Object.keys(row || {}).find(k => re.test(k)); return k ? row[k] : undefined; };
+const truthy = v => /^(true|1|yes|on|enabled?)$/i.test(String(v == null ? '' : v).trim());
+const CONFIG = [
+  { key: 'features', entities: ['FeatureManagementStates', 'FeatureManagementFeatures'], company: false, top: 2000,
+    norm: (rows, entity) => { const on = [], off = []; rows.forEach(x => { const n = pick(x, /^(Name|FeatureName|Label|Title)$/i); if (!n) return; (truthy(pick(x, /^(IsEnabled|Enabled|EnableState|State|IsOn)$/i)) ? on : off).push(String(n)); }); return { read: entity, on: [...new Set(on)].sort(), off: [...new Set(off)].sort() }; } },
+  { key: 'workflows', entities: ['WorkflowConfigurations', 'Workflows'], top: 500,
+    norm: (rows, entity) => ({ read: entity, list: rows.map(x => ({ name: String(pick(x, /^(Name|WorkflowName|Description)$/i) || ''), type: String(pick(x, /Template|Type/i) || ''), active: truthy(pick(x, /^(IsActive|Active|Enabled|IsEnabled)$/i)) })).filter(x => x.name).slice(0, 50) }) },
+  { key: 'numberSequences', entities: ['NumberSequenceReferences', 'NumberSequenceReferencesV2'], top: 2000,
+    norm: (rows, entity) => { const miss = []; let ok = 0; rows.forEach(x => { const ref = pick(x, /^(Reference|ReferenceLabel|DataTypeLabel|DataType|Label)$/i); const code = pick(x, /NumberSequenceCode|SequenceCode|^Code$/i); if (code) ok++; else if (ref) miss.push(String(ref)); }); return { read: entity, ok, missing: [...new Set(miss)].sort().slice(0, 50) }; } }];
+/* test data: one business object at a time, normalised and returned for checks in the browser (never stored here) */
+const holdOf = v => { const s = String(v == null ? '' : v).trim(); return /^(|no|never|none|0|false)$/i.test(s) ? '' : s; };
+const OBJECTS = {
+  cust: { entity: 'CustomersV3', select: 'CustomerAccount,OrganizationName,CustomerGroupId,SalesCurrencyCode,OnHoldStatus,dataAreaId', norm: x => ({ id: pick(x, /^CustomerAccount$/i), name: pick(x, /OrganizationName|^Name$|CustomerName/i), group: pick(x, /^CustomerGroupId$|CustomerGroup/i), currency: pick(x, /SalesCurrencyCode|^CurrencyCode$/i), hold: holdOf(pick(x, /OnHoldStatus|^Blocked$/i)), le: pick(x, /^dataAreaId$/i) }) },
+  vend: { entity: 'VendorsV2', select: 'VendorAccountNumber,VendorOrganizationName,VendorGroupId,CurrencyCode,OnHoldStatus,dataAreaId', norm: x => ({ id: pick(x, /^VendorAccountNumber$|^VendorAccount$/i), name: pick(x, /VendorOrganizationName|VendorName|^Name$/i), group: pick(x, /VendorGroup/i), currency: pick(x, /^CurrencyCode$/i), hold: holdOf(pick(x, /OnHoldStatus|^Blocked$/i)), le: pick(x, /^dataAreaId$/i) }) },
+  item: { entity: 'ReleasedProductsV2', select: 'ItemNumber,ProductName,SearchName,dataAreaId', norm: x => ({ id: pick(x, /^ItemNumber$/i), name: pick(x, /ProductName|SearchName|^Name$/i), le: pick(x, /^dataAreaId$/i) }) },
+  so: { entity: 'SalesOrderHeadersV2', select: 'SalesOrderNumber,OrderingCustomerAccountNumber,SalesOrderStatus,CurrencyCode,dataAreaId', norm: x => ({ id: pick(x, /^SalesOrderNumber$/i), customer: pick(x, /OrderingCustomerAccountNumber|InvoiceCustomerAccountNumber|^CustomerAccount$/i), status: pick(x, /SalesOrderStatus|^Status$/i), le: pick(x, /^dataAreaId$/i) }) } };
+async function readEntity(url, H, entity, select, top, le) {
+  const qs = p => { const a = ['cross-company=true']; if (p && select) a.push('$select=' + select); if (le) a.push(`$filter=dataAreaId eq '${le.replace(/'/g, "''")}'`); a.push('$top=' + top); return a.join('&'); };
+  let r = await http(`${url}/data/${entity}?${qs(true)}`, { headers: H }, 'Dynamics 365');
+  if (r.status === 400 && select) r = await http(`${url}/data/${entity}?${qs(false)}`, { headers: H }, 'Dynamics 365');
+  if (r.status === 401 || r.status === 403) throw new Error(`Dynamics 365 refused to read ${entity} (${r.status}). Give the app registration read access to it.`);
+  if (!r.ok) throw new Error(`Dynamics 365 returned ${r.status} for ${entity}.`);
+  return (r.body && r.body.value) || [];
+}
+async function data(b) {
+  const url = trim(b.url); if (!(process.env.AVO_TEST ? /^https?:\/\/.+/i : /^https:\/\/.+/i).test(url)) throw new Error('Enter the environment URL, starting with https://');
+  const o = OBJECTS[b.object]; if (!o) throw new Error('Unknown business object.');
+  const le = String(b.le || '').trim().toLowerCase(); const tok = await token(b); const H = { Authorization: 'Bearer ' + tok, Accept: 'application/json', 'OData-MaxVersion': '4.0', 'OData-Version': '4.0' };
+  const rows = (await readEntity(url, H, o.entity, o.select, 200, le)).map(o.norm).filter(x => x.id).map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v == null ? '' : String(v)])));
+  let entity = o.entity;
+  if (b.object === 'item') {
+    entity += ' + InventWarehouseOnHandV2';
+    let on = [], wh = []; try { on = await readEntity(url, H, 'InventWarehouseOnHandV2', '', 1000, le); } catch (e) { } try { wh = await readEntity(url, H, 'Warehouses', 'WarehouseId,OperationalSiteId,dataAreaId', 500, le); } catch (e) { }
+    const site = {}; wh.forEach(x => { const w = pick(x, /^WarehouseId$/i); if (w) site[w] = pick(x, /OperationalSiteId|SiteId/i) || ''; });
+    const best = {}; on.forEach(x => { const it = pick(x, /^ItemNumber$|ItemId/i), w = pick(x, /Warehouse/i), q = Number(pick(x, /Available.*OnHand|OnHand.*Quantity|AvailPhysical|PhysicalInventory/i)); if (it && w && q > 0 && (!best[it] || q > best[it].q)) best[it] = { w: String(w), q }; });
+    rows.forEach(r => { const s = best[r.id]; r.warehouse = s ? s.w : ''; r.site = s ? String(site[s.w] || '') : ''; });
+  }
+  return { ok: true, object: b.object, entity, rows, at: new Date().toISOString() };
+}
 async function discover(b) {
   const url = trim(b.url); if (!(process.env.AVO_TEST ? /^https?:\/\/.+/i : /^https:\/\/.+/i).test(url)) throw new Error('Enter the environment URL, starting with https://');
   const le = String(b.le || '').trim().toLowerCase();
@@ -44,12 +82,25 @@ async function discover(b) {
     if (!r.ok) { read.push({ key: q.key, entity: q.entity, status: 'error ' + r.status, count: 0 }); continue; }
     const rows = (r.body && r.body.value) || []; raw[q.key] = rows; read.push({ key: q.key, entity: q.entity, status: 'read', count: rows.length });
   }
+  /* live configuration: entity names differ between versions, so each is tried in order and what
+     answered is reported; anything not readable is left for a person to confirm */
+  const config = {};
+  for (const c of CONFIG) {
+    let got = null;
+    for (const entity of c.entities) {
+      const a = ['cross-company=true']; if (c.company !== false && le) a.push(`$filter=dataAreaId eq '${le.replace(/'/g, "''")}'`); a.push('$top=' + c.top);
+      const r = await http(`${url}/data/${entity}?${a.join('&')}`, { headers: H }, 'Dynamics 365');
+      if (r.ok) { got = { entity, rows: (r.body && r.body.value) || [] }; break; }
+    }
+    if (!got) { read.push({ key: c.key, entity: c.entities.join(' / '), status: 'not available', count: 0 }); config[c.key] = { read: null }; continue; }
+    read.push({ key: c.key, entity: got.entity, status: 'read', count: got.rows.length }); config[c.key] = c.norm(got.rows, got.entity);
+  }
   const ids = (rows, re) => [...new Set((rows || []).map(x => pick(x, re)).filter(Boolean).map(String))].sort();
   const stock = {};
   (raw.onhand || []).forEach(x => { const it = pick(x, /^ItemNumber$|ItemId/i), wh = pick(x, /Warehouse/i), q = Number(pick(x, /Available.*OnHand|OnHand.*Quantity|AvailPhysical|PhysicalInventory/i)); if (it && wh && !isNaN(q)) { stock[it] = stock[it] || {}; stock[it][wh] = (stock[it][wh] || 0) + q; } });
   return {
     ok: true, read, at: new Date().toISOString(),
-    data: { legalEntities: ids(raw.legalEntities, /^LegalEntityId$|DataArea/i), customers: ids(raw.customers, /^CustomerAccount$/i), vendors: ids(raw.vendors, /^VendorAccountNumber$|^VendorAccount$/i), items: ids(raw.items, /^ItemNumber$/i), warehouses: ids(raw.warehouses, /^WarehouseId$/i), stock }
+    data: { legalEntities: ids(raw.legalEntities, /^LegalEntityId$|DataArea/i), customers: ids(raw.customers, /^CustomerAccount$/i), vendors: ids(raw.vendors, /^VendorAccountNumber$|^VendorAccount$/i), items: ids(raw.items, /^ItemNumber$/i), warehouses: ids(raw.warehouses, /^WarehouseId$/i), stock, config }
   };
 }
 /* release notes: tables (one item per row) and bullet lists from a Microsoft Learn page */
@@ -78,7 +129,7 @@ async function notes(b) {
   return { ok: true, url: u.toString(), title: p.title, items: p.items, at: new Date().toISOString() };
 }
 async function handleD365(path, body) {
-  try { if (path === '/d365/discover') return await discover(body || {}); if (path === '/d365/notes') return await notes(body || {}); return { ok: false, reason: 'Unknown request' }; }
+  try { if (path === '/d365/discover') return await discover(body || {}); if (path === '/d365/notes') return await notes(body || {}); if (path === '/d365/data') return await data(body || {}); return { ok: false, reason: 'Unknown request' }; }
   catch (e) { return { ok: false, reason: e.message }; }
 }
 module.exports = { handleD365, _test: { parseNotes } };
