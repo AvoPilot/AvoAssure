@@ -68,8 +68,6 @@ R("Naming the process sharpens planning. For Infor SyteLine, the matching standa
 R('<span>Knowledge Hub</span></button>\n  <button class="hubbtn" id="migBtn"','<span>Knowledge Hub</span></button>\n  <button class="hubbtn" id="engBtn" data-act="nav-engine"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span>D365 engine</span></button>\n  <button class="hubbtn" id="migBtn"')
 R("document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');","document.getElementById('hubBtn').classList.toggle('on',st.view==='hub'&&!d6IsEng());{const eb=document.getElementById('engBtn');if(eb){eb.style.display=edAll()?'none':'';eb.classList.toggle('on',d6IsEng())}}",2)
 # ext26: admin panel and the business-user flow (D365 edition)
-R("function viewCreate(){\n","function viewCreateBase26(){\n",2)
-R("function viewPlan(){\n  const w=W(),u=U();","function viewPlanBase26(){\n  const w=W(),u=U();")
 R("function vData(w,A){const t=","function vDataBase26(w,A){const t=")
 R("function renderLogin(){\n  document.body","function renderLoginBase26(){\n  document.body")
 R("function startSession(u,method){const rem=","function startSessionBase26(u,method){const rem=")

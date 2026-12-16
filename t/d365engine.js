@@ -108,48 +108,60 @@ const { chromium } = require('playwright');
   await tap('[data-act="d7-adm"][data-v="rsat"]'); await tap('.d7body [data-act="nav-migrate"]'); await p.waitForTimeout(300);
   const tools = await p.$$eval('.mgtool .mgtt b', a => a.map(x => x.textContent)); console.log('MIGRATE', tools.join(', ')); if (tools.join('|') !== 'RSAT|Manual test cases') fail('RSAT migration from the admin panel');
 
-  /* 9. Expert: create a project with modules, then Plan, Author, Execute, Insights */
+  /* 9. Admin sees only the console */
+  await signOut(); await signIn('admin@contoso.com', false);
+  if ((await p.evaluate(() => st.view)) !== 'admin' || await p.$('#stages .stage') || await p.$('.d7admbtn')) fail('admins see only the admin console');
+  await p.evaluate(() => { st.view = 'plan'; render() }); if ((await p.evaluate(() => st.view)) !== 'admin') fail('admins cannot open the stages');
+
+  /* 10. Expert: the original Plan, Author, Execute, Insights; no Knowledge Hub or Migrate */
   await signOut(); await signIn('sanjeev@contoso.com', false);
-  if (await p.isVisible('.d7admbtn')) fail('experts have no admin panel');
-  if (!(await p.$('.d7create'))) fail('experts start by creating a project');
-  await p.fill('#d7PName', 'Release 2026.12 regression'); await p.dispatchEvent('#d7PName', 'input');
-  await p.click('[data-d7="mod"][value="scm"] + .d7chk'); await p.waitForTimeout(150); await p.click('[data-d7="mod"][value="fin"] + .d7chk'); await p.waitForTimeout(150);
-  if (!/17 tests will be planned/.test(await txt('.d7create'))) fail('two modules: 17 tests');
-  await tap('[data-act="d7-create"]');
-  const proj = await p.evaluate(() => { const w = st.workspaces[st.ws]; return { name: w.name, mods: w.d7.mods, cases: w.author.cases.length, lists: w.exec.lists.map(l => l.name), view: st.view } }); console.log('PROJECT', JSON.stringify(proj));
-  if (proj.view !== 'plan' || proj.cases !== 17 || proj.mods.join() !== 'fin,scm' || proj.lists.join('|') !== 'Order to cash|Procure to pay|Record to report') fail('project created with tests and one execution list per process');
-  const plan = await txt('main'); if (!/17 Tests planned/.test(plan) || !/Adds the approval by Category manager/.test(plan)) fail('plan shows the tests and how they were adapted');
-  if ((await p.$$eval('#side .topics,#side .hint', a => a.filter(x => x.offsetParent).length))) fail('no extra panels in Plan');
-  await tap('[data-act="d7-approve"]'); if ((await p.evaluate(() => st.view)) !== 'author') fail('approving the plan opens Author');
+  const stages = await p.$$eval('#stages .stage .lbl', a => a.map(x => x.textContent)); if (stages.join('|') !== 'Plan|Author|Execute|Insights') fail('experts see the four stages');
+  if (await p.$('.d7adm') || await p.isVisible('#hubBtn') || await p.isVisible('#migBtn')) fail('no admin panel, Knowledge Hub or Migrate for experts');
+  if (!(await p.$('.howit')) && !(await p.$('.howflow'))) fail('original start page');
+  if ((await p.evaluate(() => st.draft.owner)) !== 'Sanjeev Bhat') fail('owner is the signed-in expert');
+  await p.locator('input.field').first().fill('Order to cash 2026.12'); await p.click('[data-act="apps-open"]'); await p.check('[data-act="app-ck"][data-v="d365fo"]'); await p.check('[data-act="app-ck"][data-v="d365ce"]'); await p.click('[data-act="apps-done"]').catch(() => { });
+  await p.click('[data-act="create-ws"]'); await p.waitForTimeout(600);
+  const ws = await p.evaluate(() => ({ view: st.view, apps: W() && (W().apps || W().app) })); console.log('WORKSPACE', JSON.stringify(ws)); if (ws.view !== 'plan') fail('workspace created with several applications');
   await S('5_plan');
 
-  /* 10. Author: ask for test data */
-  await tap('[data-act="a-tab"][data-v="data"]');
-  const tsel = async key => { await p.evaluate(k => { const w = st.workspaces[st.ws]; w.author.tblSel = w.author.cases.find(c => c.d5Key === k).table; D5S().ui.tmsg = null; save(); render() }, key); await p.waitForTimeout(150) };
-  const rowsOf = key => p.evaluate(k => { const w = st.workspaces[st.ws]; const t = w.author.tables.find(x => x.id === w.author.cases.find(c => c.d5Key === k).table); return t.rows.map(r => [r.kind, r.v['Customer account'] || r.v['Item number'], r.v['Customer group'] || r.v['Warehouse'] || '', r.v['Currency'] || ''].join('/')) }, key);
+  /* Knowledge Hub reaches Build understanding */
+  const kh2 = await p.evaluate(() => W().sources.filter(x => x.type === 'Knowledge Hub' && /^KH-/.test(x.id)).map(x => x.name + ':' + x.status)); console.log('HUB SOURCES', kh2.join(' | '));
+  if (kh2.join('|') !== 'Knowledge Hub · Standard Dynamics 365 processes:unread|Knowledge Hub · Business rules:unread|Knowledge Hub · Live D365 configuration:unread') fail('Knowledge Hub sources in the workspace');
+  const khText = await p.evaluate(() => W().sources.filter(x => /^KH-/.test(x.id)).map(x => x.text).join(' '));
+  if (!/Purchase orders above 50,000 USD/i.test(khText) && !/50,000/.test(khText)) fail('active business rule passed to the workspace');
+  if (!/Credit limit is called Credit ceiling/.test(khText) || !/Purchase orders from 25,000 USD need approval/.test(khText)) fail('live configuration passed to the workspace');
+  await tap('[data-act="build"]'); await p.waitForTimeout(1500);
+  const read = await p.evaluate(() => W().sources.filter(x => /^KH-/.test(x.id)).map(x => x.status)); console.log('AFTER BUILD', read.join(',')); if (read.some(x => x !== 'read')) fail('Build understanding reads the Knowledge Hub');
+  /* accelerators in Author's reusable library */
+  await tap('[data-act="nav-stage"][data-v="Author"]'); await p.waitForTimeout(300);
+  const acc = await p.evaluate(() => { const A = W().author; const L = A.libs.filter(l => l.d5acc); return { n: L.length, open: A.libOpen, tables: A.tables.filter(t => t.d5acc).length, names: L.slice(0, 2).map(l => l.name), adapted: (A.libs.find(l => l.d5acc === 'O2C-03') || { groups: [] }).groups.flatMap(g => g.steps).some(x => /Sales channel/.test(JSON.stringify(x)) || x.col === 'Sales channel') } });
+  console.log('ACCELERATORS', JSON.stringify(acc)); if (acc.n !== 22 || acc.tables !== 22 || !acc.open || !acc.adapted) fail('22 accelerators adapted to the system, in the reusable library with their data');
+  if (!/D365 · O2C-01/.test(await txt('.libsec'))) fail('accelerators listed in the reusable library');
+  await S('7_library');
+  /* 11. Author: ask for test data on any table with D365 columns */
+  await p.evaluate(() => { const w = W(); initAuthor(w); const t = newTable(w, 'Sales order data', ['Customer account', 'Customer group', 'Currency', 'Item number', 'Warehouse', 'Expected result'], 'Designed'); t.rows = [{ id: 'r1', kind: 'positive', v: { 'Customer account': 'US-001', 'Customer group': '10', 'Currency': 'USD', 'Item number': '1000', 'Warehouse': '11', 'Expected result': 'Order saved' } }]; w.author.tab = 'data'; w.author.tblSel = t.id; st.view = 'author'; save(); render() });
+  const rows = () => p.evaluate(() => { const t = tbl(W(), W().author.tblSel); return t.rows.map(r => [r.kind, r.v['Customer account'], r.v['Customer group'], r.v['Currency'], r.v['Item number'], r.v['Warehouse'], r.v['Expected result']].join('/')) });
   const ask = async q => { await p.fill('#tPrompt', q); await tap('[data-act="t-prompt"]'); await p.waitForFunction(() => !D5S().ui.tbusy); await p.waitForTimeout(200); return (await p.$('.d7tmsg')) ? txt('.d7tmsg') : '' };
-  await tsel('O2C-01'); if (!/Valid data from Dynamics 365/.test(await txt('.tmain'))) fail('D365 tables say where the data comes from');
-  let r = await ask('Add 3 more customers'); let rows = await rowsOf('O2C-01'); console.log('O2C-01', r, '|', rows.join(' '));
-  if (!/3 customers added from Dynamics 365/.test(r) || rows.slice(1).join(' ') !== 'positive/US-002/10/USD positive/US-003/20/USD positive/US-004/20/USD') fail('three valid customers, each with its own group and currency');
-  if (await p.$('.d6src') || /Harbor Retail/.test(await txt('main'))) fail('no record details on screen');
-  r = await ask('Add a customer on credit hold'); rows = await rowsOf('O2C-01'); if (!/^negative\/US-099/.test(rows[rows.length - 1])) fail('negative row from a customer on hold');
-  await tsel('O2C-03'); r = await ask('Add 2 products with stock'); rows = await p.evaluate(() => { const w = st.workspaces[st.ws]; const t = w.author.tables.find(x => x.id === w.author.cases.find(c => c.d5Key === 'O2C-03').table); return t.rows.map(r => r.v['Item number'] + '/' + r.v['Warehouse']) }); console.log('O2C-03', r, '|', rows.join(' '));
-  if (!/2 products added/.test(r) || !rows.includes('1001/11') || !rows.includes('1003/13') || rows.some(x => /^1002/.test(x))) fail('products with stock, with their warehouse');
-  await p.evaluate(() => { const w = st.workspaces[st.ws]; const t = w.author.tables.find(x => x.id === w.author.cases.find(c => c.d5Key === 'O2C-04').table); t.rows[0].v['Customer account'] = 'US-007'; save() });
-  r = await ask('Check this data'); console.log('CHECK', r); if (!/1 value in this project can’t be used/.test(r)) fail('blocked customer found by the check');
-  await tap('[data-act="d7-tfix"]'); if (!/1 value replaced with valid records/.test(await txt('.d7tmsg'))) fail('invalid value replaced');
-  const before = (await rowsOf('O2C-03')).length; await tsel('O2C-03'); await ask('Add 2 negative rows'); if ((await rowsOf('O2C-03')).length !== before + 2) fail('other requests keep the built-in data prompt');
+  if (!/Valid data from Dynamics 365/.test(await txt('.tmain'))) fail('D365 columns recognised');
+  let r = await ask('Add 3 more customers'); let R = await rows(); console.log('DATA', r, '|', R.join(' '));
+  if (!/3 customers added from Dynamics 365/.test(r) || R.slice(1).map(x => x.split('/').slice(0, 4).join('/')).join(' ') !== 'positive/US-002/10/USD positive/US-003/20/USD positive/US-004/20/USD') fail('three valid customers, each with its own group and currency');
+  if (/Harbor Retail/.test(await txt('main'))) fail('no record details on screen');
+  r = await ask('Add a customer on credit hold'); R = await rows(); if (!/^negative\/US-099\/10\/USD\/.*Blocked/.test(R[R.length - 1])) fail('negative row from a customer on hold');
+  r = await ask('Add 2 products with stock'); R = await rows(); console.log('ITEMS', R.slice(-2).join(' '));
+  if (!/2 products added/.test(r) || !R.some(x => /\/1001\/11\//.test(x)) || !R.some(x => /\/1003\/13\//.test(x))) fail('products with stock, with their warehouse');
+  await p.evaluate(() => { tbl(W(), W().author.tblSel).rows[0].v['Customer account'] = 'US-007'; save() });
+  r = await ask('Check this data'); console.log('CHECK', r); if (!/1 value can’t be used in Dynamics 365: US-007 \(On hold/.test(r)) fail('blocked customer found by the check');
+  await tap('[data-act="d7-tfix"]'); R = await rows(); if (/US-007/.test(R[0]) || !/1 value replaced with valid records/.test(await txt('.d7tmsg'))) fail('invalid value replaced');
+  const n0 = (await rows()).length; await ask('Add 2 negative rows'); if ((await rows()).length !== n0 + 2) fail('other requests keep the built-in data prompt');
   if (/Harbor Retail/.test(await p.evaluate(() => JSON.stringify(localStorage)))) fail('records read from D365 stay in memory');
   await S('6_author');
-
-  /* 11. Execute and Insights */
-  await tap('[data-act="nav-stage"][data-v="Execute"]'); if (!/Order to cash/.test(await txt('main'))) fail('execution lists by business process');
-  await tap('[data-act="nav-stage"][data-v="Insights"]'); await p.waitForTimeout(300);
+  await tap('[data-act="nav-stage"][data-v="Execute"]'); await tap('[data-act="nav-stage"][data-v="Insights"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="nav-work"]').catch(() => { }); await p.waitForTimeout(200);
 
   /* 12. the full edition keeps its own roles and areas */
   await p.evaluate(() => avoEdition('all')); await p.waitForTimeout(300);
   if (!(await p.isVisible('#hubBtn')) || !(await p.isVisible('#migBtn')) || await p.isVisible('#engBtn')) fail('full edition restores its top bar');
-  if ((await p.evaluate(() => me().roles.join())) !== 'admin') fail('full edition restores roles');
+  if ((await p.evaluate(() => me().roles.join())) !== 'admin') fail('full edition restores roles (Sanjeev is an administrator there)');
   await p.evaluate(() => avoEdition('d365'));
 
   console.log('ERRORS', JSON.stringify(errs)); if (errs.length) fail('page errors');

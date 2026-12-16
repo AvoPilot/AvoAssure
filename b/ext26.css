@@ -1,5 +1,20 @@
 /* ext26: admin panel and business-user flow (prefix d7) */
 .d7adm{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:start}
+/* admin console: full screen, its own dark navigation */
+body.d7admin .main{padding:0}
+body.d7admin .d7adm{grid-template-columns:272px minmax(0,1fr);gap:0;min-height:calc(100vh - 58px);align-items:stretch}
+body.d7admin .d7nav{position:sticky;top:58px;height:calc(100vh - 58px);box-sizing:border-box;border-radius:0;border:0;background:#141b3d;padding:18px 14px;gap:4px}
+body.d7admin .d7navh{color:#a9b4ff;border-color:rgba(255,255,255,.12);padding:4px 10px 14px;margin-bottom:10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+body.d7admin .d7nav button{color:#cfd5f5;padding:11px 12px;font-size:14.5px}
+body.d7admin .d7nav button:hover{background:rgba(255,255,255,.07)}
+body.d7admin .d7nav button.on{background:linear-gradient(90deg,#673ecc,#8b5cf6);color:#fff}
+body.d7admin .d7nav .d7n{background:rgba(255,255,255,.12);color:#cfd5f5}
+body.d7admin .d7nav button.on .d7n{background:#fff;color:#673ecc}
+body.d7admin .d7nav .d7cnt{background:rgba(255,255,255,.16);color:#fff}
+body.d7admin .d7body{padding:28px 36px 110px;background:linear-gradient(180deg,rgba(103,62,204,.06),transparent 220px)}
+body.d7admin .d7h h1{font-size:28px}
+.d7console{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--ink-2)}
+.d7back{margin:0 auto}
 .d7nav{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .d7navh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:var(--ink-2);padding:6px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .d7nav button{display:flex;align-items:center;gap:9px;font:inherit;font-size:14px;color:var(--ink-2);background:none;border:0;border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left}
@@ -56,3 +71,4 @@
 @media (max-width:900px){.d7adm{grid-template-columns:1fr}.d7nav{position:static}.d7mods,.d7ins{grid-template-columns:1fr}.d7form{grid-template-columns:1fr}}
 body.d7flow #side .topics,body.d7flow #side .hint,body.d7flow #side .sidelabel:has(+ .topics),body.d7flow #side .sidelabel:has(+ .hint){display:none}
 .d7ttbl td:nth-child(2){width:110px}.d7ttbl td:nth-child(3){width:150px}
+body.d7admin .d7adm{background:linear-gradient(90deg,#141b3d 272px,transparent 272px)}

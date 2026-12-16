@@ -82,14 +82,12 @@ const stub = http.createServer((req, res) => {
   /* expert: project, plan, author with test data from the APIs */
   await tap('[data-act="umenu"]'); await tap('[data-act="signout"]'); await tap0('[data-act="d7-lg-user"]');
   await p.fill('#lgEmail', 'sanjeev@contoso.com'); await p.fill('#lgPw', 'avoassure'); await p.click('[data-act="login"]'); await p.waitForTimeout(800);
-  await p.fill('#d7PName', 'UAT regression'); await p.dispatchEvent('#d7PName', 'input'); await p.click('[data-d7="mod"][value="scm"] + .d7chk'); await p.waitForTimeout(200); await tap('[data-act="d7-create"]');
-  const built = await p.evaluate(() => { const w = st.workspaces[st.ws]; const c = w.author.cases.find(x => x.d5Key === 'O2C-03'); const t = w.author.tables.find(x => x.id === c.table); return { n: w.author.cases.filter(x => x.d5Key).length, cust: t.rows[0].v['Customer account'], env: (w.envs || []).length } });
-  console.log('BUILT', JSON.stringify(built)); if (built.n !== 8 || built.cust !== 'US-001') fail('project tests use the discovered data');
-  await tap('[data-act="d7-approve"]'); await tap('[data-act="a-tab"][data-v="data"]');
-  await p.evaluate(() => { const w = st.workspaces[st.ws]; w.author.tblSel = w.author.cases.find(c => c.d5Key === 'O2C-01').table; save(); render() });
+  if (await p.$('.d7adm') || !(await p.$('#stages .stage'))) fail('experts get the four stages');
+  await p.evaluate(() => { const w = newWorkspace('UAT regression', ['d365fo'], 'Order to cash', 'USMF', 'Sanjeev Bhat'); st.workspaces[w.id] = w; st.ui[w.id] = ui0(); st.ws = w.id; initAuthor(w);
+    const t = newTable(w, 'Customer data', ['Customer account', 'Currency', 'Expected result'], 'Designed'); t.rows = [{ id: 'r1', kind: 'positive', v: { 'Customer account': 'US-001', 'Currency': 'USD', 'Expected result': '' } }]; w.author.tab = 'data'; w.author.tblSel = t.id; st.view = 'author'; save(); render() });
   const ask = async q => { await p.fill('#tPrompt', q); await tap('[data-act="t-prompt"]'); await p.waitForFunction(() => !D5S().ui.tbusy, null, { timeout: 60000 }); await p.waitForTimeout(200); return (await p.$('.d7tmsg')) ? txt('.d7tmsg') : '' };
   const r1 = await ask('Add 1 more customer'); const r2 = await ask('we need another buyer for this test please');
-  const rows = await p.evaluate(() => { const w = st.workspaces[st.ws]; const t = w.author.tables.find(x => x.id === w.author.cases.find(c => c.d5Key === 'O2C-01').table); return t.rows.map(r => r.v['Customer account'] + '/' + r.v['Currency'] + (r.d6 && r.d6.live ? '/live' : '')) });
+  const rows = await p.evaluate(() => { const t = tbl(W(), W().author.tblSel); return t.rows.map(r => r.v['Customer account'] + '/' + r.v['Currency'] + (r.d6 && r.d6.live ? '/live' : '')) });
   console.log('TEST DATA', r1, '|', r2, '|', rows.join(','));
   if (rows.join() !== 'US-001/USD,US-002/USD/live,US-003/EUR/live' || !seen.data.filter(x => x === 'CustomersV3').length) fail('customers read through the API, checked and mapped (US-004 on hold left out)');
   if (!seen.llm.some(x => /another buyer/.test(x.q))) fail('free-form request understood by the LLM; values still from D365');

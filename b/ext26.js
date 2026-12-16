@@ -27,16 +27,19 @@ function renderLogin(){d7ApplyRoles();renderLoginBase26();if(edAll())return;cons
   if(L.admin){card.classList.add('d7admlg');if(h)h.innerHTML=`${ico('shield',20)} Administrator sign-in`;if(p)p.textContent='Manage the Knowledge Hub, the Dynamics 365 connection, users and AI settings.'}
   card.querySelectorAll('.dac').forEach(b=>{const u=userById(b.dataset.v);if(!u||u.roles.includes('admin')!==!!L.admin)b.remove()});
   const sw=document.createElement('div');sw.className='d7lgsw';sw.innerHTML=L.admin?`<button class="linkbtn" data-act="d7-lg-user">Back to the user sign-in</button>`:`<button class="linkbtn" data-act="d7-lg-admin">${ico('shield',13)} Administrator sign-in</button>`;card.appendChild(sw)}
+function d7IsAdmin(u){u=u||me();return !edAll()&&!!u&&u.roles.includes('admin')}
 function startSession(u,method){d7ApplyRoles();const L=loginState;
   if(!edAll()&&L.admin&&!u.roles.includes('admin')){L.err='This account doesn’t have admin rights. Use the user sign-in.';L.busy=false;audit('Admin sign-in refused',u.email,null,u.name);save();renderLogin();return}
-  const adm=!edAll()&&!!L.admin;startSessionBase26(u,method);if(edAll())return;
-  if(adm){st.view='admin';audit('Admin sign-in',method,null,u.name)}else{const ps=Object.values(st.workspaces).filter(w=>w.d7);if(ps.length){st.ws=ps[ps.length-1].id;st.view='plan'}else st.view='create'}save();render()}
+  if(st.draft)st.draft.owner=u.name;startSessionBase26(u,method);if(edAll())return;if(d7IsAdmin(u)){st.view='admin';audit('Admin sign-in',method,null,u.name);save();render()}}
 
-/* ---------- top bar: the four stages, and the admin panel for admins ---------- */
-function renderTop(){d7ApplyRoles();renderTopBase26();const d=!edAll();{const w=st.ws&&st.workspaces&&st.workspaces[st.ws];document.body.classList.toggle('d7flow',d&&!!(w&&w.d7))}
+/* ---------- top bar: admins see only their console; experts see the four stages ---------- */
+function renderTop(){d7ApplyRoles();const d=!edAll();const adm=d7IsAdmin();
+  if(adm&&!['admin','migrate'].includes(st.view))st.view='admin';
+  renderTopBase26();document.body.classList.toggle('d7admin',adm);document.body.classList.toggle('d7flow',false);
   ['hubBtn','migBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=d?'none':''});const eb=document.getElementById('engBtn');if(eb&&d)eb.style.display='none';
-  if(!d)return;const uc=document.getElementById('userchip');if(!uc)return;const wb=uc.querySelector('.workbtn');if(wb)wb.remove();
-  if(can('admin.users'))uc.insertAdjacentHTML('afterbegin',`<button class="workbtn d7admbtn ${st.view==='admin'?'on':''}" data-act="nav-admin">${ico('shield',15)}<span>Admin panel</span></button>`)}
+  if(d&&!adm&&st.ws&&st.workspaces[st.ws]){const w=st.workspaces[st.ws];if(st.view==='plan')d7HubSources(w);if(st.view==='author')d7Accelerators(w)}
+  if(!adm)return;const sg=document.getElementById('stages');if(sg)sg.innerHTML=st.view==='migrate'?`<button class="workbtn d7back" data-act="nav-admin">${ico('arrow',15)}<span>Back to the Admin panel</span></button>`:`<span class="d7console">${ico('shield',15)} Admin console</span>`;
+  const uc=document.getElementById('userchip');const wb=uc&&uc.querySelector('.workbtn');if(wb)wb.remove()}
 
 /* ---------- admin panel ---------- */
 function viewAdmin26(){if(!can('admin.users'))return `<div class="panel empty"><h2>Admins only</h2><p class="faint">Ask an administrator for access.</p></div>`;const s=D5S();const tab=s.ui.adm||'kh';
@@ -133,59 +136,94 @@ async function d7LlmCall(path,extra){const c=d7LlmCfg();if(typeof checkBridge===
 /* 6. RSAT migration */
 function d7Rsat(){return d7Head('RSAT migration','Move Regression Suite Automation Tool suites into an Avo project: readiness report, import and a side-by-side pilot.')+`<section class="panel d6empty">${ico('import',26)}<div class="grow"><h2>Bring your RSAT suites</h2><p class="faint sm">From Azure DevOps or RSAT files. Imported tests land in the project you choose.</p></div><button class="btn pri" data-act="nav-migrate">Open RSAT migration</button></section>`}
 
-/* ---------- Expert: create a project ---------- */
-function viewCreate(){if(edAll())return viewCreateBase26();const s=D5S();const d=st.d7draft||(st.d7draft={name:'',mods:[]});const f=s.fit;const ready=!!(s.profile&&f);
-  const nT=m=>f?f.results.filter(r=>m.procs.includes(r.proc)).length:0;const ps=Object.values(st.workspaces).filter(w=>w.d7);const n=d.mods.reduce((a,id)=>a+nT(D7_MODS.find(m=>m.id===id)),0);
-  return `<div class="d7create"><h1>Create a project</h1><p class="d6lede">Choose the Dynamics 365 modules to test. Avo plans ready-to-run tests from standard Dynamics 365, your company’s rules and your live system.</p>
-   <section class="panel"><label class="d7lbl"><span>Project name</span><input class="field big" id="d7PName" value="${esc(d.name)}" placeholder="e.g. Release 2026.12 regression"></label>
-    <div class="d7lbl"><span>Modules <small class="faint">select one or more</small></span></div>
-    <div class="d7mods">${D7_MODS.map(m=>{const k=nT(m);const on=d.mods.includes(m.id);return `<label class="d7mod ${on?'on':''} ${k?'':'off'}"><input type="checkbox" data-d7="mod" value="${m.id}" ${on?'checked':''} ${k?'':'disabled'}><span class="d7chk">${ico('check',14)}</span><b>${esc(m.name)}</b><small>${esc(m.d)}</small><em>${k?`${m.procs.map(p=>esc(d5Proc(p).name)).join(' · ')} · ${k} tests`:'Not checked on your system yet'}</em></label>`}).join('')}</div>
-    ${ready?'':`<div class="d5note">${ico('alert',14)} <span>Your administrator hasn’t connected Dynamics 365 yet. Projects are built from your own system, so ask them to connect it in the Admin panel.</span></div>`}
-    <div class="row end"><span class="faint sm">${n?`${n} tests will be planned`:''}</span><button class="btn pri" data-act="d7-create" ${ready&&n?'':'disabled'}>${ico('plus',15)} Create project</button></div></section>
-   ${ps.length?`<section class="panel"><h2>Your projects</h2>${ps.map(w=>`<button class="d7proj" data-act="d7-open" data-v="${w.id}"><b>${esc(w.name)}</b><span class="faint sm">${esc(w.d7.mods.map(id=>D7_MODS.find(m=>m.id===id).name).join(', '))} · ${w.author.cases.length} tests</span>${ico('arrow',14)}</button>`).join('')}</section>`:''}</div>`}
-function d7Create(){const s=D5S();const d=st.d7draft||{name:'',mods:[]};const procs=[...new Set(d.mods.flatMap(id=>D7_MODS.find(m=>m.id===id).procs))];if(!s.fit||!procs.length)return;
-  const keep=s.ui.bprocs;s.ui.bprocs=procs;const P=d5Plan();s.ui.bprocs=keep;if(!P||!P.cases.length){toast('No tests for these modules yet.');return}
-  let name=(d.name||'').trim()||'D365 project',base=name,i=2;while(Object.values(st.workspaces).some(x=>x.name.toLowerCase()===name.toLowerCase()))name=`${base} ${i++}`;
-  const apps=[...new Set(procs.map(id=>D5.modules.find(m=>m.id===d5Proc(id).module).app))];
-  const w=newWorkspace(name,apps,d5Proc(procs[0]).name,s.profile.le||'',who());w.d7={mods:d.mods.slice(),procs,at:new Date().toISOString(),by:who(),fit:s.fit.fp};st.workspaces[w.id]=w;st.ui[w.id]=ui0();
-  const {byProc}=d5WriteCases(w,P.cases,{fit:s.fit.fp,env:s.fit.env,plan:P.fp});if(s.profile.live)d5EnsureEnv(w,s.ui.conn);
-  const X=initExec(w);let XF=X.folders.find(f=>f.d5);if(!XF){XF={id:'F'+xid(),name:'Business processes',open:true,d5:true};X.folders.push(XF)}
-  Object.entries(byProc).forEach(([pid,cs])=>X.lists.push({id:'X'+xid(),name:d5Proc(pid).name,folder:XF.id,cases:cs.map(c=>({id:c.id,input:'default',onFailure:'inherit'})),profile:'Regression',onFailure:'continue',config:xDefaults(),schedule:{mode:'off',at:'09:00'},preflight:{heal:false,impact:true},d5proc:pid}));
-  w.author.selected=(Object.values(byProc)[0]||[])[0]?Object.values(byProc)[0][0].id:w.author.selected;
-  log(w,`Project created with ${d.mods.map(id=>D7_MODS.find(m=>m.id===id).name).join(', ')}: ${P.cases.length} tests planned`);st.ws=w.id;st.view='plan';st.d7draft=null;save();render();toast(`“${w.name}” created with ${P.cases.length} tests.`)}
+/* ---------- Author: ask for test data; values come from the D365 APIs ----------
+   Works on any data table with a column Avo recognises (Customer account, Vendor account, Item number,
+   Sales order). Records are read and checked in memory; only the values the columns need are written. */
+const D7_COLS={cust:[/^customer( account| number| id)?$/i,{group:/^customer group$/i,currency:/^currency( code)?$/i}],
+ vend:[/^vendor( account| number| id)?$/i,{group:/^vendor group$/i,currency:/^currency( code)?$/i}],
+ item:[/^(item|product)( number| id)?$/i,{warehouse:/^warehouse( id)?$/i,site:/^site( id)?$/i}],
+ so:[/^sales order( number| id)?$/i,{customer:/^customer( account)?$/i}]};
+const D7_ONE={cust:'customer',vend:'vendor',item:'product',so:'sales order'};
+function d7KeyCol(t,k){const c=t.cols.find(x=>D7_COLS[k][0].test(x.name));return c?c.name:''}
+function d7Kinds(t){return Object.keys(D7_COLS).filter(k=>d7KeyCol(t,k))}
+function d7Fill(t,row,k,r){row.v[d7KeyCol(t,k)]=String(r.id);Object.entries(D7_COLS[k][1]).forEach(([f,re])=>{const c=t.cols.find(x=>re.test(x.name)&&x.name!==d7KeyCol(t,k));if(c&&r[f]!=null&&r[f]!=='')row.v[c.name]=String(r[f])})}
+const d7ExpCol=t=>(t.cols.find(c=>/^expected/i.test(c.name))||{}).name;
+const d7IsNeg=(t,r)=>r.kind==='negative'||/blocked|refused|not allowed|on hold/i.test(String((r.v||{})[d7ExpCol(t)]||''));
+function vData(w,A){let h=vDataBase26(w,A);const t=tbl(w,A.tblSel)||A.tables[0];if(edAll()||!t)return h;const K=d7Kinds(t);if(!K.length)return h;const s=D5S();const m=s.ui.tmsg&&s.ui.tmsg.t===t.id?s.ui.tmsg:null;
+  const chips={cust:['Add 3 more customers','Add a customer on credit hold'],vend:['Add 2 vendors'],item:['Add 2 products with stock'],so:['Add 2 open sales orders']};const cs=[...K.flatMap(k=>chips[k]),'Check this data'];
+  return h.replace('Synthetic data only</span>','Valid data from Dynamics 365</span>').replace(/placeholder="Ask [^"]*to change this data[^"]*"/,`placeholder="Ask for data, e.g. “${cs[0].toLowerCase()}”, or “add 3 negative rows”"`)
+   .replace(/<div class="pchips">([\s\S]*?)<\/div>/,(x,inner)=>`<div class="pchips">${cs.map(c=>`<button class="chipbtn" data-act="t-ask" data-v="${c}">${c}</button>`).join('')}${inner}</div>${s.ui.tbusy?`<div class="d7tmsg">${ico('route',14)} Reading Dynamics 365…</div>`:m?`<div class="d7tmsg ${m.ok?'ok':'warn'}">${ico(m.ok?'check':'alert',14)} <span class="grow">${esc(m.text)}</span>${m.fix?`<button class="btn sm pri" data-act="d7-tfix">Replace them with valid records</button>`:''}</div>`:''}`)}
+async function d7TableAsk(w,t,text){const s=D5S();let q=d6Parse(text);
+  if(!q&&d7LlmReady()){const r=await d7LlmCall('/llm/intent',{text});if(r&&r.ok&&r.intent&&r.intent.kind){q=Object.assign({verb:'add',n:1,neg:false,grp:'',cur:''},r.intent);audit('LLM',`Request understood by ${d7LlmCfg().model}: “${String(text).slice(0,80)}”`,w)}}
+  if(!q)return null;if(!s.profile)return {ok:false,text:'Your administrator hasn’t connected Dynamics 365 yet, so Avo can’t read valid records.'};const le=s.profile.le;
+  if(q.verb==='check'){const K=d7Kinds(t);await d6LoadPools(K.includes('so')?[...new Set([...K,'cust'])]:K);const issues=[];let n=0;
+    t.rows.forEach(r=>K.forEach(k=>{const val=String((r.v||{})[d7KeyCol(t,k)]||'');if(!val)return;n++;const rec=d6Pool[k].rows.find(x=>String(x.id)===val);const bad=rec?d6Bad(k,rec,le,d6Pool):[`Not found in ${s.profile.name}`];
+      if(bad.length&&!(d7IsNeg(t,r)&&bad.every(b=>/^On hold/.test(b))))issues.push({row:r.id,k,val,why:bad.join(', ')})}));
+    s.ui.tissues={t:t.id,list:issues};return issues.length?{ok:false,fix:true,text:`${issues.length} value${issues.length===1?'':'s'} can’t be used in Dynamics 365: ${issues.slice(0,3).map(x=>`${x.val} (${x.why})`).join('; ')}${issues.length>3?'…':''}`}:{ok:true,text:`All ${n} values in this table are valid in Dynamics 365.`}}
+  const key=d7KeyCol(t,q.kind);if(!key)return {ok:false,text:`This table has no ${D6_SRC[q.kind].key.toLowerCase()} column. Choose a table that uses ${D6_SRC[q.kind].n.toLowerCase()}.`};
+  await d6LoadPools(q.kind==='so'?['so','cust']:[q.kind]);const used=new Set(t.rows.map(r=>String((r.v||{})[key]||'')));
+  const pool=d6Pool[q.kind].rows.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  let usable=pool.filter(r=>{const bad=d6Bad(q.kind,r,le,d6Pool);if(q.neg)return (r.hold||r.creditHold)&&!bad.filter(x=>!/^On hold/.test(x)).length;if(bad.length)return false;if(q.grp&&d6N(r.group)!==d6N(q.grp))return false;if(q.cur&&d6N(r.currency)!==d6N(q.cur))return false;return true}).filter(r=>!used.has(String(r.id)));
+  if(q.neg)usable.sort((a,b)=>(b.creditHold?1:0)-(a.creditHold?1:0));const pick=usable.slice(0,q.verb==='replace'?1:q.n);const one=D7_ONE[q.kind];const live=!!d6Pool[q.kind].live;const at=new Date().toISOString();
+  if(!pick.length)return {ok:false,text:`No more valid ${one}s found in Dynamics 365.`};
+  const base=(t.rows.find(r=>r.kind==='positive')||t.rows[0]||{v:Object.fromEntries(t.cols.map(c=>[c.name,'']))});const ex=d7ExpCol(t);
+  if(q.verb==='replace'){const row=t.rows.find(r=>r.kind==='positive')||t.rows[0];if(!row)return {ok:false,text:'This table has no row to replace.'};d7Fill(t,row,q.kind,pick[0]);row.d6={kind:q.kind,id:pick[0].id,at,live};t.updated=now();return {ok:true,text:`The ${one} in the first row now comes from Dynamics 365.`}}
+  pick.forEach(r=>{const row={id:uid(),kind:q.neg?'negative':'positive',v:{...base.v},d6:{kind:q.kind,id:r.id,at,live}};if(ex)row.v[ex]=q.neg?`Blocked: the ${one} is on hold`:(base.kind==='positive'?base.v[ex]:'');d7Fill(t,row,q.kind,r);t.rows.push(row)});t.updated=now();
+  const n=pick.length;d5Feed('Test data',`${n} ${one}${n===1?'':'s'} added to “${t.name}” from ${s.profile.name}`,s.profile.name);
+  return {ok:true,text:`${n} ${one}${n===1?'':'s'} added from Dynamics 365${q.neg?' for a negative test':''}${n<q.n&&q.verb!=='replace'?` (${q.n-n} fewer than asked: no more valid ${one}s)`:''}.`}}
+function d7Fix(w){const s=D5S();const T=s.ui.tissues;const t=T&&tbl(w,T.t);if(!t)return 0;const le=s.profile.le;let n=0;
+  T.list.forEach(x=>{const row=t.rows.find(r=>r.id===x.row);if(!row)return;const key=d7KeyCol(t,x.k);const used=new Set(t.rows.map(r=>String((r.v||{})[key]||'')));const rec=(d6Pool[x.k]||{rows:[]}).rows.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))).find(r=>!used.has(String(r.id))&&!d6Bad(x.k,r,le,d6Pool).length);if(!rec)return;d7Fill(t,row,x.k,rec);row.d6={kind:x.k,id:rec.id,at:new Date().toISOString(),live:!!d6Pool[x.k].live};n++});
+  s.ui.tissues=null;if(n)t.updated=now();return n}
 
-/* ---------- Plan for a D365 project: what will be tested, then approve ---------- */
-function viewPlan(){const w=W();if(edAll()||!w||!w.d7)return viewPlanBase26();const A=w.author;const cs=A.cases.filter(c=>c.d5Key);const ap=w.d7.approved;
-  const rowsOf=c=>{const t=tbl(w,c.table);return t?t.rows.length:0};const adapted=cs.filter(c=>/Adapted:/.test(c.objective||'')).length;const ruleRows=cs.reduce((a,c)=>a+((c.d5&&c.d5.rules)||[]).length,0);
-  const ok=cs.filter(c=>['ok','custom'].includes((c.d5||{}).cause||'ok')).length;
-  return `<div class="phead"><div><h1>${esc(w.name)}</h1><div class="chips">${w.d7.mods.map(id=>`<span class="chip">${esc(D7_MODS.find(m=>m.id===id).name)}</span>`).join('')}<span class="chip">${ico('user',13)} ${esc(w.owner)}</span></div></div></div>
-   <div class="d5kpis">${d5Kpi(cs.length,'Tests planned',`${w.d7.procs.length} business process${w.d7.procs.length===1?'':'es'}`)}${d5Kpi(adapted,'Adapted to your system','customised forms and workflows')}${d5Kpi(ruleRows,'Business-rule checks','from your company’s rules')}${d5Kpi(d7Pct(ok,cs.length)+'%','Ready to run',`${cs.length-ok} need data or setup`)}</div>
-   ${w.d7.procs.map(pid=>{const pc=cs.filter(c=>c.d5Key.split('-')[0]===pid);return `<section class="panel"><h2>${esc(d5Proc(pid).name)} <span class="faint sm">${pc.length} tests</span></h2><table class="d5tbl d7ttbl"><tbody>${pc.map(c=>{const st0=D7_STATUS[(c.d5||{}).cause||'ok']||D7_STATUS.ok;const m=(c.objective||'').match(/Adapted: (.*)\.$/);
-     return `<tr><td><b>${esc(c.name.replace(/^D365 /,''))}</b><div class="faint xs">${m?esc(m[1]):'Standard Dynamics 365 test'}</div></td><td class="faint sm nowrap">${rowsOf(c)} data row${rowsOf(c)===1?'':'s'}</td><td class="nowrap"><span class="d7s ${st0[1]}">${st0[0]}</span></td></tr>`}).join('')}</tbody></table></section>`}).join('')}
-   <section class="panel d7go">${ap?`${ico('check',18)}<div class="grow"><b>Plan approved by ${esc(ap.by)}</b><span class="faint sm"> · ${esc(d6When(ap.at))}</span></div><button class="btn pri" data-act="nav-stage" data-v="Author">Continue to Author ${ico('arrow',15)}</button>`
-     :`<div class="grow"><b>Ready to author</b><p class="faint sm">Approve the plan to open the tests in Author, where you can review steps and ask for test data.</p></div><button class="btn pri" data-act="d7-approve">${ico('check',15)} Approve the plan</button>`}</section>`}
+/* ---------- Knowledge Hub → Build understanding ----------
+   The admin's Knowledge Hub reaches every expert's workspace as three sources, read by Build understanding
+   like any document: standard D365 processes for the workspace's applications, the active business rules,
+   and the live D365 configuration. A source is refreshed (and read again) only when its content changes. */
+function d7Mods(w){return D5.modules.filter(m=>(w.apps||[]).includes(m.app)).map(m=>m.id)}
+function d7HubTexts(w){const s=D5S();const mods=d7Mods(w);if(!mods.length)return [];const out=[];
+  let procs=D5.processes.filter(p=>mods.includes(p.module));const pn=((w.process||'')+' '+(w.name||'')).toLowerCase();const hit=procs.filter(p=>pn.includes(p.name.toLowerCase()));if(hit.length)procs=hit;
+  out.push(['std','Standard Dynamics 365 processes',procs.map(p=>`${p.name} is a standard Dynamics 365 business process (${p.risk} risk). `+p.steps.map((x,i)=>`Step ${i+1}: ${x.n} on the ${x.form} page${x.action?`, using ${x.action}`:''}.${x.fields.length?` The fields are ${x.fields.join(', ')}.`:''}`).join(' ')).join('\n\n')]);
+  const R=s.rules.filter(r=>r.status==='active');if(R.length)out.push(['rules','Business rules',R.map(r=>`${r.quote.trim().replace(/\.?$/,'.')} (${r.id}, owner ${r.owner}, source ${r.source}.)`).join('\n')]);
+  const p=s.profile;if(p){const L=[`The system under test is ${p.name}, legal entity ${p.le||'not set'}.`];if(p.legalEntities&&p.legalEntities.length)L.push(`Legal entities: ${p.legalEntities.join(', ')}.`);
+    if((p.featuresOn||[]).length)L.push(`Features switched on: ${p.featuresOn.join(', ')}.`);if((p.featuresOff||[]).length)L.push(`Features switched off: ${p.featuresOff.join(', ')}.`);
+    const wf=p.workflows&&p.workflows.poApproval;if(wf)L.push(`Purchase orders from ${d5Fmt(wf.threshold,wf.currency)} need approval by ${wf.approvers.join(' and ')}.`);(p.wfList||[]).filter(x=>x.active).forEach(x=>L.push(`The workflow ${x.name} is active.`));
+    if(p.numberSequences&&p.numberSequences.missing.length)L.push(`Number sequences not set up: ${p.numberSequences.missing.join(', ')}.`);
+    s.layer.diffs.forEach(d=>L.push(d.kind==='required-field'?`On ${d.form}, the field ${d.field} is required in this system.`:d.kind==='renamed'?`On ${d.form}, the field ${d.field} is called ${d.now} in this system.`:d.kind==='missing-control'?`On ${d.form}, ${d.field} is not available in this system.`:`On ${d.form}: ${d.detail}.`));
+    out.push(['cfg','Live D365 configuration',L.join(' ')])}
+  return out}
+function d7HubSources(w){if(!w||!w.sources)return 0;let n=0;d7HubTexts(w).forEach(([k,name,text])=>{const id='KH-'+k;let src=w.sources.find(x=>x.id===id);const sig=d5Hash(text);
+    if(src&&src.sig===sig)return;if(!src){src={id,name:`Knowledge Hub · ${name}`,type:'Knowledge Hub',date:today(),statements:0,status:'unread',hubD7:k};w.sources.push(src)}else{src.status='unread';src.date=today()}
+    src.text=text;src.sig=sig;src.statements=text.split(/[.\n]/).filter(x=>x.trim().length>8).length;n++});
+  if(n)log(w,`Knowledge Hub: ${n} source${n===1?'':'s'} ready for Build understanding`);return n}
 
-/* ---------- Author: ask for test data; values come from the D365 APIs ---------- */
-function vData(w,A){let h=vDataBase26(w,A);const t=tbl(w,A.tblSel)||A.tables[0];if(edAll()||!t||t.src!=='D365 engine')return h;const s=D5S();const m=s.ui.tmsg&&s.ui.tmsg.t===t.id?s.ui.tmsg:null;
-  h=h.replace('Synthetic data only</span>','Valid data from Dynamics 365</span>').replace(/placeholder="Ask [^"]*to change this data[^"]*"/,'placeholder="Ask for data, e.g. “add 3 more customers” or “add a customer on credit hold”"')
-   .replace(/<div class="pchips">[\s\S]*?<\/div>/,`<div class="pchips">${['Add 3 more customers','Add a customer on credit hold','Add 2 products with stock','Add 2 vendors','Check this data'].map(x=>`<button class="chipbtn" data-act="t-ask" data-v="${x}">${x}</button>`).join('')}</div>${s.ui.tbusy?`<div class="d7tmsg">${ico('route',14)} Reading Dynamics 365…</div>`:m?`<div class="d7tmsg ${m.ok?'ok':'warn'}">${ico(m.ok?'check':'alert',14)} <span class="grow">${esc(m.text)}</span>${m.fix?`<button class="btn sm pri" data-act="d7-tfix">Replace them with valid records</button>`:''}</div>`:''}`);
-  return h}
-async function d7TableAsk(w,t,text){const s=D5S();s.ui.dws=w.id;s.ui.dtab=t.id;let q=d6Parse(text);let canon=text;
-  if(!q&&d7LlmReady()){const r=await d7LlmCall('/llm/intent',{text});if(r&&r.ok&&r.intent&&r.intent.kind){const it=r.intent;q=it;canon=it.verb==='check'?'check my test data':`add ${it.n||1} ${it.neg?'customer on credit hold':({cust:'customers',vend:'vendors',item:'products',so:'sales orders'}[it.kind]||'customers')}${it.grp?' group '+it.grp:''}${it.cur?' '+it.cur:''}`;audit('LLM',`Request understood by ${d7LlmCfg().model}: “${String(text).slice(0,80)}”`,w)}}
-  if(!q)return null;const r=await d6Ask(canon);if(r.err)return {ok:false,text:r.err};
-  if(r.checked!=null)return r.issues.length?{ok:false,text:`${r.issues.length} value${r.issues.length===1?'':'s'} in this project can’t be used in Dynamics 365 any more.`,fix:true}:{ok:true,text:`All ${r.checked} values in this project are valid in Dynamics 365.`};
-  const tot=r.added.reduce((a,x)=>a+x.ids.length,0);const one={Customers:'customer',Vendors:'vendor',Products:'product','Sales orders':'sales order'}[r.src]||'record';
-  return tot?{ok:true,text:`${tot} ${one}${tot===1?'':'s'} added from Dynamics 365${r.short?` (${r.short} fewer than asked: no more valid ${one}s)`:''}.`}:{ok:false,text:`No more valid ${one}s found in Dynamics 365.`}}
+/* ---------- accelerators → Author's reusable library ----------
+   The engine's ready-made tests, adapted by the Fit Check, business rules and live configuration, become
+   reusable libraries for the workspace's applications, each with its own test-data table. Experts drag
+   them into their test cases. Refreshed when the Fit Check, rules or customisations change. */
+function d7Accelerators(w){if(!w||edAll())return 0;const s=D5S();if(!s.fit||!s.profile)return 0;const mods=d7Mods(w);if(!mods.length)return 0;
+  const procs=[...new Set(s.fit.results.map(r=>r.proc))].filter(id=>mods.includes(d5Proc(id).module));if(!procs.length)return 0;
+  const keep=s.ui.bprocs;s.ui.bprocs=procs;const P=d5Plan();s.ui.bprocs=keep;if(!P||!P.cases.length||(w.d7acc&&w.d7acc.fp===P.fp))return 0;
+  const A=initAuthor(w);stdSignInLib(w);const first=!w.d7acc;
+  P.cases.forEach(c=>{const name=c.name.replace(/^D365 /,'D365 · ');
+    const groups=c.groups.map(g=>({id:'g'+uid(),name:g.name,desc:g.desc,steps:g.steps.map(x=>{const o={id:uid(),a:x.a,val:x.val||'',col:x.col||null};if(x.el)o.el=rmEl(w,x.el).id;if(x.opt)o.optional=true;return o})}));
+    let L=A.libs.find(l=>l.d5acc===c.key);if(L){L.groups=groups;L.name=name}else{L={id:'L'+uid(),name,groups,d5acc:c.key};A.libs.push(L)}L.d5={fit:s.fit.fp,engine:D5_VERSION,cause:c.cause,notes:c.notes};
+    let t=A.tables.find(x=>x.d5acc===c.key);if(!t){t={id:'T'+uid(),name:`${name} data`,cols:[],rows:[],src:'D365 engine',d5acc:c.key,updated:now()};A.tables.push(t)}
+    t.cols=c.cols.map(n=>({name:n,type:/quantity|amount|price|debit|credit$|revenue|limit|ceiling/i.test(n)?'number':/date/i.test(n)?'date':'text'}));if(!t.rows.length)t.rows=c.rows.map(r=>({id:r.id,kind:/at the limit/.test(r.kind||'')?'edge':/^BR-/.test(r.kind||'')?'negative':'positive',v:r.v}));t.updated=now();L.table=t.id});
+  if(first)A.libOpen=true;w.d7acc={fp:P.fp,at:new Date().toISOString(),n:P.cases.length};
+  log(w,`D365 accelerators: ${P.cases.length} ready-made tests in the reusable library, adapted by Fit Check ${s.fit.fp}`);save();return P.cases.length}
 
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-act]');if(!a||typeof st==='undefined'||!st)return;const act=a.dataset.act,v=a.dataset.v;const stop=()=>{e.stopImmediatePropagation();e.preventDefault()};
   if(!st.session){if(act==='d7-lg-admin'||act==='d7-lg-user'){stop();loginState.admin=act==='d7-lg-admin';loginState.err='';try{history.replaceState(null,'',loginState.admin?'#admin':location.pathname+location.search)}catch(x){}renderLogin()}return}
   if(edAll())return;const s=D5S();
+  if(['nav-hub','nav-engine','nav-migrate','nav-work'].includes(act)&&!d7IsAdmin()&&act!=='nav-work'){stop();toast('The Knowledge Hub and RSAT migration are managed by your administrator.');return}
+  if(d7IsAdmin()&&['nav-plan','nav-stage','nav-work','nav-hub','nav-engine'].includes(act)){stop();st.view='admin';save();render();return}
   if(act==='nav-admin'){stop();if(!can('admin.users')){toast('Only admins can open the Admin panel.');return}st.view='admin';save();render();return}
   if(act==='d5-goto'&&st.view==='admin'){stop();if(v==='rules'){s.ui.adm='kh';s.ui.khSub='rules'}else if(v==='system'){s.ui.adm='kh';s.ui.khSub='cfg'}else s.ui.adm='ov';save();render();return}
-  if((act==='t-prompt'||act==='t-ask')&&st.view==='author'){const w=W();const A=w&&w.author;const t=A&&(tbl(w,A.tblSel)||A.tables[0]);if(!t||t.src!=='D365 engine')return;const text=(act==='t-ask'?v:(document.getElementById('tPrompt')||{}).value||'').trim();
+  if((act==='t-prompt'||act==='t-ask')&&st.view==='author'){const w=W();const A=w&&w.author;const t=A&&(tbl(w,A.tblSel)||A.tables[0]);if(!t)return;const text=(act==='t-ask'?v:(document.getElementById('tPrompt')||{}).value||'').trim();
     if(!text||(!d6Parse(text)&&!d7LlmReady()))return;stop();s.ui.tbusy=true;s.ui.tmsg=null;render();let r=null;try{r=await d7TableAsk(w,t,text)}catch(x){r={ok:false,text:x.message}}s.ui.tbusy=false;
     if(!r){applyPrompt(w,t,text);save();render();return}s.ui.tmsg={t:t.id,...r};if(r.ok)log(w,`Test data: ${r.text}`);save();render();return}
+  if(act==='build'&&!d7IsAdmin()&&st.ws&&st.workspaces[st.ws])d7HubSources(st.workspaces[st.ws]);
   if(!/^d7-/.test(act))return;stop();const by=who();
   switch(act){
    case 'd7-adm':s.ui.adm=v;s.ui.uedit=null;s.ui.udel=null;break;
@@ -218,10 +256,7 @@ window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.clo
    case 'd7-audit-csv':{const rows=[['When','Who','Action','Details','Project'],...(st.audit||[]).map(r=>[r.at,r.user,r.action,r.detail,r.ws])];const csv=rows.map(r=>r.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\n');const b=new Blob([csv],{type:'text/csv'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='avo-audit.csv';l.click();audit('Audit','Exported the audit log');break}
    case 'd7-llm-save':{const k=(document.getElementById('d7LlmKey')||{}).value;if(k)d7LlmKey=k;const c=d7LlmCfg();audit('LLM',`Settings saved: ${c.provider}, model ${c.model||'(none)'}, ${c.enabled?'on':'off'}`);d7Snap(`LLM settings: ${c.provider} ${c.model}`);toast('Saved. The key is kept in memory only.');break}
    case 'd7-llm-test':{const k=(document.getElementById('d7LlmKey')||{}).value;if(k)d7LlmKey=k;if(!d7LlmKey||!d7LlmCfg().model){s.ui.llmTest={ok:false,reason:'Enter the model and the API key first.'};break}s.ui.llmBusy=true;render();const r=await d7LlmCall('/llm/test');s.ui.llmBusy=false;s.ui.llmTest=r&&r.ok?{ok:true,model:r.model,ms:r.ms}:{ok:false,reason:(r&&r.reason)||'No answer.'};audit('LLM',r&&r.ok?'Connection test passed':'Connection test failed');break}
-   case 'd7-create':d7Create();return;
-   case 'd7-open':st.ws=v;st.view='plan';break;
-   case 'd7-approve':{const w=W();if(!w||!w.d7)break;w.d7.approved={by,at:new Date().toISOString()};log(w,`Plan approved: ${w.author.cases.length} tests`);st.view='author';break}
-   case 'd7-tfix':{const n=d6Fix();const w=W();s.ui.tmsg=n?{t:(s.ui.tmsg||{}).t,ok:true,text:`${n} value${n===1?'':'s'} replaced with valid records from Dynamics 365.`}:{t:(s.ui.tmsg||{}).t,ok:false,text:'No valid replacement records were found.'};if(n&&w)log(w,`Test data: ${n} invalid values replaced`);break}
+   case 'd7-tfix':{const n=d7Fix(W());const w=W();s.ui.tmsg=n?{t:(s.ui.tmsg||{}).t,ok:true,text:`${n} value${n===1?'':'s'} replaced with valid records from Dynamics 365.`}:{t:(s.ui.tmsg||{}).t,ok:false,text:'No valid replacement records were found.'};if(n&&w)log(w,`Test data: ${n} invalid values replaced`);break}
    default:return}
   save();render()},true);
 window.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.d7||typeof st==='undefined'||!st)return;const s=D5S();

@@ -288,8 +288,10 @@ function d6TableView({c,t}){const cols=t.cols.map(x=>x.name);const kinds=d6Kinds
     <div class="d6tw"><table class="d5tbl d6tbl"><thead><tr><th>Row</th>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr class="${r.d6?'d6new':''}"><td class="faint xs">${esc(r.kind||r.id)}</td>${cols.map(x=>{const v=(r.v||{})[x];const k=kinds.find(k=>D6_SRC[k].key===x);const nm=k?nameOf(k,v):'';return `<td>${v===''||v==null?'<span class="faint">–</span>':esc(v)}${nm?`<div class="faint xs">${esc(nm)}</div>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`}
 
 /* ---------- Plan start page: one calm form and the D365 status ---------- */
-function howFlow(){return edAll()?howFlowBase25():''}
-function demoCard(){if(edAll())return demoCardBase25();const s=D5S();const p=s.profile;let I=null;try{I=d5Impact()}catch(e){}const T=d6DataStats();
+/* the original Plan start page is kept for business users */
+function howFlow(){return howFlowBase25()}
+function demoCard(){return demoCardBase25()}
+function d6StatusCard(){const s=D5S();const p=s.profile;let I=null;try{I=d5Impact()}catch(e){}const T=d6DataStats();
   const row=(ic,l,v,tab,tone)=>`<button class="d6srow" data-act="d6-go" data-v="${tab}"><span class="d6sic">${ico(ic,16)}</span><span class="grow"><small>${esc(l)}</small><b class="${tone||''}">${esc(v)}</b></span>${ico('arrow',14)}</button>`;
   return `<section class="d6side" aria-label="Your Dynamics 365"><span class="d6k">${ico('chip',14)} Your Dynamics 365</span><h2>Ready-made D365 tests, checked on your system</h2>
    ${row('cog','System',p?`${p.name}${p.le?' · '+p.le:''}`:'Not connected','system',p?'':'d6mute')}
