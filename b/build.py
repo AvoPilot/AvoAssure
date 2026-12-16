@@ -69,6 +69,7 @@ R('<span>Knowledge Hub</span></button>\n  <button class="hubbtn" id="migBtn"','<
 R("document.getElementById('hubBtn').classList.toggle('on',st.view==='hub');","document.getElementById('hubBtn').classList.toggle('on',st.view==='hub'&&!d6IsEng());{const eb=document.getElementById('engBtn');if(eb){eb.style.display=edAll()?'none':'';eb.classList.toggle('on',d6IsEng())}}",2)
 # ext26: admin panel and the business-user flow (D365 edition)
 R("function vData(w,A){const t=","function vDataBase26(w,A){const t=")
+R("function xTree(w,X,mode){const q=","function xTreeBase26(w,X,mode){const q=",2)
 R("function renderLogin(){\n  document.body","function renderLoginBase26(){\n  document.body")
 R("function startSession(u,method){const rem=","function startSessionBase26(u,method){const rem=")
 R("function renderTop(){const u=me();const sv=stagesOf(u);","function renderTopBase26(){const u=me();const sv=stagesOf(u);")

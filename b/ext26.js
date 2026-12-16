@@ -9,7 +9,7 @@
 ROLES.expert={label:'Expert',c:'4A4FE0',auth:'owner',perms:PERMS.map(p=>p[1]).filter(p=>!['audit.view','admin.users'].includes(p))};
 const D7_MODS=[{id:'fin',name:'Finance',d:'General ledger, journals and period close',procs:['R2R']},{id:'scm',name:'Supply Chain Management',d:'Sales and purchase orders, inventory and invoicing',procs:['O2C','P2P']},
  {id:'sales',name:'Sales',d:'Leads, opportunities and quotes',procs:['L2O']},{id:'cs',name:'Customer Service',d:'Cases and resolution',procs:['C2R']}];
-const D7_ADM=[['kh','layers','Knowledge Hub'],['ov','grid','Overview'],['users','user','User management'],['ver','clock','Versions and audit'],['llm','spark','Bring your own LLM'],['rsat','import','RSAT migration']];
+const D7_ADM=[['ov','grid','Overview'],['kh','layers','Knowledge Hub'],['users','user','User management'],['ver','clock','Versions and audit'],['llm','spark','Bring your own LLM'],['rsat','import','RSAT migration']];
 const D7_STATUS={ok:['Ready','d7s-ok'],custom:['Ready · adapted','d7s-ok'],data:['Needs test data','d7s-warn'],config:['Needs setup','d7s-warn'],blocked:['Blocked','d7s-bad'],avo:['Avo to fix','d7s-warn']};
 let d7LlmKey='';let d7NotesTimer=0;
 const d7Pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -35,25 +35,25 @@ function startSession(u,method){d7ApplyRoles();const L=loginState;
 /* ---------- top bar: admins see only their console; experts see the four stages ---------- */
 function renderTop(){d7ApplyRoles();const d=!edAll();const adm=d7IsAdmin();
   if(adm&&!['admin','migrate'].includes(st.view))st.view='admin';
-  renderTopBase26();document.body.classList.toggle('d7admin',adm);document.body.classList.toggle('d7flow',false);
+  renderTopBase26();document.body.classList.toggle('d7admin',adm);document.body.classList.toggle('d7ed',d&&!adm);document.body.classList.toggle('d7flow',false);
   ['hubBtn','migBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=d?'none':''});const eb=document.getElementById('engBtn');if(eb&&d)eb.style.display='none';
   if(d&&!adm&&st.ws&&st.workspaces[st.ws]){const w=st.workspaces[st.ws];if(st.view==='plan')d7HubSources(w);if(st.view==='author')d7Accelerators(w)}
   if(!adm)return;const sg=document.getElementById('stages');if(sg)sg.innerHTML=st.view==='migrate'?`<button class="workbtn d7back" data-act="nav-admin">${ico('arrow',15)}<span>Back to the Admin panel</span></button>`:`<span class="d7console">${ico('shield',15)} Admin console</span>`;
   const uc=document.getElementById('userchip');const wb=uc&&uc.querySelector('.workbtn');if(wb)wb.remove()}
 
 /* ---------- admin panel ---------- */
-function viewAdmin26(){if(!can('admin.users'))return `<div class="panel empty"><h2>Admins only</h2><p class="faint">Ask an administrator for access.</p></div>`;const s=D5S();const tab=s.ui.adm||'kh';
-  const body=({kh:d7KH,ov:d7Overview,users:d7Users,ver:d7Versions,llm:d7Llm,rsat:d7Rsat})[tab]||d7KH;
+function viewAdmin26(){if(!can('admin.users'))return `<div class="panel empty"><h2>Admins only</h2><p class="faint">Ask an administrator for access.</p></div>`;const s=D5S();const tab=s.ui.adm||'ov';
+  const body=({kh:d7KH,ov:d7Overview,users:d7Users,ver:d7Versions,llm:d7Llm,rsat:d7Rsat})[tab]||d7Overview;
   return `<div class="d7adm"><nav class="d7nav" aria-label="Admin panel"><div class="d7navh">${ico('shield',16)} Admin panel</div>${D7_ADM.map(([k,ic,l],i)=>`<button class="${tab===k?'on':''}" data-act="d7-adm" data-v="${k}"><span class="d7n">${i+1}</span>${ico(ic,16)}<span class="grow">${l}</span>${k==='ov'?d7OvBadge():''}</button>`).join('')}</nav><div class="d7body">${body()}</div></div>`}
 function d7OvBadge(){const s=D5S();if(s.notesNew)return `<span class="d7dot" title="New release notes">new</span>`;if(!s.profile)return '';let n=0;try{const I=d5Impact();n=I.rows.filter(r=>(r.label==='confirmed'&&!r.accepted)||r.label==='mapped'||r.label==='possible').length}catch(e){}return n?`<span class="d7cnt">${n}</span>`:''}
 function d7Head(t,sub,right){return `<div class="d7h"><div><h1>${t}</h1>${sub?`<p class="d6lede">${sub}</p>`:''}</div>${right||''}</div>`}
 
 /* 1. Knowledge Hub: two inputs; standard D365 knowledge stays in the background */
-function d7KH(){const s=D5S();const k=s.ui.khSub||'rules';const tests=d5Tests().length;const rules=s.rules.filter(r=>r.status==='active').length;const p=s.profile;
+function d7KH(){const s=D5S();const k=s.ui.khSub||'rules';const tests=d5Tests().length;const rules=s.rules.filter(r=>r.status==='active').length;const p=s.profile;const specs=d7Specs().length;
   const tab=(v,n,l,sub)=>`<button class="d7in ${k===v?'on':''}" data-act="d7-kh" data-v="${v}"><span class="d7n">${n}</span><span class="grow"><b>${l}</b><small>${sub}</small></span></button>`;
   return d7Head('Knowledge Hub',`Avo already knows standard Dynamics 365: ${D5.processes.length} business processes and ${tests} tests, engine ${D5_VERSION}. Add the two things that make your company different.`)+
-   `<div class="d7ins">${tab('rules',1,'Business specs and rules',rules?`${rules} active rule${rules===1?'':'s'}`:'None yet')}${tab('cfg',2,'Live D365 configuration',p?`Read from ${esc(p.name)} · ${esc(d6When(p.at))}`:'Not connected yet')}</div>`+
-   (k==='rules'?d5RulesView()+`<details class="panel d7det"><summary><b>Specification documents</b><span class="faint xs">Upload specs, process documents or policies</span></summary>${d5BaseBody('org')}</details>`
+   `<div class="d7ins">${tab('rules',1,'Business specs and rules',specs||rules?`${specs} specification${specs===1?'':'s'} · ${rules} active rule${rules===1?'':'s'}`:'None yet')}${tab('cfg',2,'Live D365 configuration',p?`Read from ${esc(p.name)} · ${esc(d6When(p.at))}`:'Not connected yet')}</div>`+
+   (k==='rules'?d7SpecsView()+d5RulesView()
     :p?d6System():`<section class="panel d6empty">${ico('cog',26)}<div class="grow"><h2>Connect Dynamics 365 first</h2><p class="faint sm">Avo reads features, workflows and number sequences from your system when you connect it in Overview.</p></div><button class="btn pri" data-act="d7-adm" data-v="ov">Go to Overview</button></section>`)}
 
 /* 2. Overview: connect, headless Fit Check, readiness, release impact */
@@ -194,6 +194,7 @@ function d7HubTexts(w){const s=D5S();const mods=d7Mods(w);if(!mods.length)return
 function d7HubSources(w){if(!w||!w.sources)return 0;let n=0;d7HubTexts(w).forEach(([k,name,text])=>{const id='KH-'+k;let src=w.sources.find(x=>x.id===id);const sig=d5Hash(text);
     if(src&&src.sig===sig)return;if(!src){src={id,name:`Knowledge Hub · ${name}`,type:'Knowledge Hub',date:today(),statements:0,status:'unread',hubD7:k};w.sources.push(src)}else{src.status='unread';src.date=today()}
     src.text=text;src.sig=sig;src.statements=text.split(/[.\n]/).filter(x=>x.trim().length>8).length;n++});
+  d7Specs().forEach(k=>{if(!w.sources.some(x=>x.hubKnow===k.id||x.id==='K'+k.id)){w.sources.push(hubSource(k));n++}});
   if(n)log(w,`Knowledge Hub: ${n} source${n===1?'':'s'} ready for Build understanding`);return n}
 
 /* ---------- accelerators → Author's reusable library ----------
@@ -209,9 +210,39 @@ function d7Accelerators(w){if(!w||edAll())return 0;const s=D5S();if(!s.fit||!s.p
     let L=A.libs.find(l=>l.d5acc===c.key);if(L){L.groups=groups;L.name=name}else{L={id:'L'+uid(),name,groups,d5acc:c.key};A.libs.push(L)}L.d5={fit:s.fit.fp,engine:D5_VERSION,cause:c.cause,notes:c.notes};
     let t=A.tables.find(x=>x.d5acc===c.key);if(!t){t={id:'T'+uid(),name:`${name} data`,cols:[],rows:[],src:'D365 engine',d5acc:c.key,updated:now()};A.tables.push(t)}
     t.cols=c.cols.map(n=>({name:n,type:/quantity|amount|price|debit|credit$|revenue|limit|ceiling/i.test(n)?'number':/date/i.test(n)?'date':'text'}));if(!t.rows.length)t.rows=c.rows.map(r=>({id:r.id,kind:/at the limit/.test(r.kind||'')?'edge':/^BR-/.test(r.kind||'')?'negative':'positive',v:r.v}));t.updated=now();L.table=t.id});
-  if(first)A.libOpen=true;w.d7acc={fp:P.fp,at:new Date().toISOString(),n:P.cases.length};
+  w.d7acc={fp:P.fp,at:new Date().toISOString(),n:P.cases.length};
   log(w,`D365 accelerators: ${P.cases.length} ready-made tests in the reusable library, adapted by Fit Check ${s.fit.fp}`);save();return P.cases.length}
 
+
+/* specifications: uploaded documents become organization knowledge; every workspace reads them in Build understanding */
+const d7Specs=()=>(st.hubKnow||[]).filter(k=>k.scope==='org');
+function d7SpecsView(){const S=d7Specs();const s=D5S();
+  return `<section class="panel d7specs"><div class="between"><div><h2>Specifications</h2><p class="faint sm">Business specifications, process documents and policies. Every expert workspace reads them in Build understanding. Personal data is removed before they are stored.</p></div></div>
+    <label class="d7drop ${s.ui.specBusy?'busy':''}" for="d7SpecFile">${ico('import',22)}<b>${s.ui.specBusy?'Reading…':'Drop or choose specification files'}</b><span class="faint sm">Word, PDF, text, Markdown or CSV</span><input type="file" id="d7SpecFile" multiple accept=".docx,.pdf,.txt,.md,.csv" hidden></label>
+    ${S.length?`<div class="d7speclist">${S.map(k=>`<div class="d7spec">${ico('docs',16)}<div class="grow"><b>${esc(k.title)}</b><small class="faint">${k.rules} statements · ${esc(k.by||'')} · ${esc(String(k.at||''))}${k.redacted?` · ${k.redacted} personal data item${k.redacted===1?'':'s'} removed`:''}</small></div><button class="iconbtn" data-act="d7-spec-del" data-v="${k.id}" aria-label="Remove ${esc(k.title)}">${ico('trash',14)}</button></div>`).join('')}</div>`:''}</section>`}
+async function d7FileText(f){const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext==='pdf')return await pdfText(f);
+  if(ext==='docx'){if(!window.JSZip)throw new Error('The Word reader isn’t loaded.');const z=await JSZip.loadAsync(await f.arrayBuffer());const xml=await z.file('word/document.xml').async('string');const d=new DOMParser().parseFromString(xml,'application/xml');const W_='http://schemas.openxmlformats.org/wordprocessingml/2006/main';return [...d.getElementsByTagNameNS(W_,'p')].map(p=>[...p.getElementsByTagNameNS(W_,'t')].map(t=>t.textContent).join('')).filter(x=>x.trim()).join('\n')}
+  return await f.text()}
+async function d7AddSpecs(files){const s=D5S();s.ui.specBusy=true;render();let n=0;const bad=[];
+  for(const f of files){try{const raw=String(await d7FileText(f)||'').trim();if(raw.length<20){bad.push(f.name);continue}const red=redact(raw);const id=Date.now().toString(36)+n;
+    const k={id,title:f.name.replace(/\.[^.]+$/,''),scope:'org',app:'',text:red.text,redacted:red.n,rules:red.text.split(/(?<=[.!?])\s+|\n+/).filter(x=>x.trim().length>6).length,at:now(),by:who(),file:f.name};
+    st.hubKnow=st.hubKnow||[];st.hubKnow.unshift(k);n++;audit('Knowledge Hub',`Specification added: ${f.name}`);d7Snap(`Specification added: ${f.name}`)}catch(e){bad.push(f.name)}}
+  s.ui.specBusy=false;save();render();toast(n?`${n} specification${n===1?'':'s'} added.${bad.length?` Couldn’t read ${bad.join(', ')}.`:''}`:`Couldn’t read ${bad.join(', ')}.`)}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='d7SpecFile'&&e.target.files.length){d7AddSpecs([...e.target.files]);e.target.value=''}},true);
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('.d7drop'))e.preventDefault()},true);
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('.d7drop');if(!d)return;e.preventDefault();if(e.dataTransfer.files.length)d7AddSpecs([...e.dataTransfer.files])},true);
+
+/* Execute (experts, D365 edition): end-to-end flows in the left panel */
+function xTree(w,X,mode){if(edAll()||mode==='ins')return xTreeBase26(w,X,mode);const all=X.lists;X.lists=all.filter(l=>!l.e2e);let h;try{h=xTreeBase26(w,X,mode)}finally{X.lists=all}return h+d7E2E(w,X)}
+function d7E2E(w,X){const E=X.lists.filter(l=>l.e2e);const D=X.e2eDraft;const src=X.lists.filter(l=>!l.e2e);
+  return `<div class="d7e2e"><div class="xth"><b>End-to-end</b><button class="xtb pri" data-act="d7-e2e-new" title="New end-to-end flow">${ico('plus',14)} E2E</button></div>
+   ${D?`<div class="d7e2ed"><input class="field" id="d7E2EName" placeholder="e.g. Order to cash end to end" value="${esc(D.name)}"><small class="faint">Runs these lists one after another as one business flow; stops at the first failure.</small>
+     ${src.map(l=>`<label class="d7e2ek"><input type="checkbox" data-d7="e2el" value="${l.id}" ${D.lists.includes(l.id)?'checked':''}> ${esc(l.name)} <em class="faint">${l.cases.length}</em></label>`).join('')||'<small class="faint">Add an execution list first.</small>'}
+     <div class="row end"><button class="btn sm" data-act="d7-e2e-cancel">Cancel</button><button class="btn sm pri" data-act="d7-e2e-create" ${D.lists.length?'':'disabled'}>Create</button></div></div>`:''}
+   ${E.map(l=>{const last=w.runs.find(r=>r.list===l.id&&r.kind!=='preflight');const s0=!last?'':last.state==='running'?'run':last.jobs.every(j=>j.state==='passed')?'ok':'bad';
+     return `<div class="xlst d7e2el ${X.sel===l.id?'on':''}" data-act="x-sel" data-v="${l.id}"><span class="xli">${ico('flow',13)}</span><span class="grow">${esc(l.name)}<small class="faint">${l.e2e.length} list${l.e2e.length===1?'':'s'} · ${l.cases.length} test case${l.cases.length===1?'':'s'}</small></span>${s0?`<i class="xdot ${s0}"></i>`:''}<button class="iconbtn xmini" data-act="d7-e2e-del" data-v="${l.id}" title="Delete end-to-end flow">${ico('trash',13)}</button></div>`}).join('')}
+   ${!E.length&&!D?`<div class="d7e2e0">${ico('flow',22)}<p class="faint sm">Chain execution lists into one business flow, for example order to cash from customer to payment, and run it end to end.</p></div>`:''}</div>`}
 /* ---------- events ---------- */
 window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-act]');if(!a||typeof st==='undefined'||!st)return;const act=a.dataset.act,v=a.dataset.v;const stop=()=>{e.stopImmediatePropagation();e.preventDefault()};
   if(!st.session){if(act==='d7-lg-admin'||act==='d7-lg-user'){stop();loginState.admin=act==='d7-lg-admin';loginState.err='';try{history.replaceState(null,'',loginState.admin?'#admin':location.pathname+location.search)}catch(x){}renderLogin()}return}
@@ -224,7 +255,7 @@ window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.clo
     if(!text||(!d6Parse(text)&&!d7LlmReady()))return;stop();s.ui.tbusy=true;s.ui.tmsg=null;render();let r=null;try{r=await d7TableAsk(w,t,text)}catch(x){r={ok:false,text:x.message}}s.ui.tbusy=false;
     if(!r){applyPrompt(w,t,text);save();render();return}s.ui.tmsg={t:t.id,...r};if(r.ok)log(w,`Test data: ${r.text}`);save();render();return}
   if(act==='build'&&!d7IsAdmin()&&st.ws&&st.workspaces[st.ws])d7HubSources(st.workspaces[st.ws]);
-  if(!/^d7-/.test(act))return;stop();const by=who();
+  if(!/^d7-/.test(act))return;stop();const by=who();const XW=st.ws&&st.workspaces[st.ws];const X7=XW&&XW.exec;
   switch(act){
    case 'd7-adm':s.ui.adm=v;s.ui.uedit=null;s.ui.udel=null;break;
    case 'd7-kh':s.ui.khSub=v;break;
@@ -257,9 +288,17 @@ window.addEventListener('click',async e=>{const a=e.target.closest&&e.target.clo
    case 'd7-llm-save':{const k=(document.getElementById('d7LlmKey')||{}).value;if(k)d7LlmKey=k;const c=d7LlmCfg();audit('LLM',`Settings saved: ${c.provider}, model ${c.model||'(none)'}, ${c.enabled?'on':'off'}`);d7Snap(`LLM settings: ${c.provider} ${c.model}`);toast('Saved. The key is kept in memory only.');break}
    case 'd7-llm-test':{const k=(document.getElementById('d7LlmKey')||{}).value;if(k)d7LlmKey=k;if(!d7LlmKey||!d7LlmCfg().model){s.ui.llmTest={ok:false,reason:'Enter the model and the API key first.'};break}s.ui.llmBusy=true;render();const r=await d7LlmCall('/llm/test');s.ui.llmBusy=false;s.ui.llmTest=r&&r.ok?{ok:true,model:r.model,ms:r.ms}:{ok:false,reason:(r&&r.reason)||'No answer.'};audit('LLM',r&&r.ok?'Connection test passed':'Connection test failed');break}
    case 'd7-tfix':{const n=d7Fix(W());const w=W();s.ui.tmsg=n?{t:(s.ui.tmsg||{}).t,ok:true,text:`${n} value${n===1?'':'s'} replaced with valid records from Dynamics 365.`}:{t:(s.ui.tmsg||{}).t,ok:false,text:'No valid replacement records were found.'};if(n&&w)log(w,`Test data: ${n} invalid values replaced`);break}
+   case 'd7-spec-del':{const k=(st.hubKnow||[]).find(x=>x.id===v);st.hubKnow=(st.hubKnow||[]).filter(x=>x.id!==v);if(k){audit('Knowledge Hub',`Specification removed: ${k.title}`);d7Snap(`Specification removed: ${k.title}`)}break}
+   case 'd7-e2e-new':if(X7)X7.e2eDraft=X7.e2eDraft?null:{name:'',lists:X7.lists.filter(l=>!l.e2e).map(l=>l.id)};break;
+   case 'd7-e2e-cancel':if(X7)X7.e2eDraft=null;break;
+   case 'd7-e2e-create':{if(!X7||!X7.e2eDraft)break;const D=X7.e2eDraft;const nm=((document.getElementById('d7E2EName')||{}).value||'').trim()||`${XW.process||XW.name} end to end`;
+     const order=X7.lists.filter(l=>!l.e2e&&D.lists.includes(l.id));const seen=new Set();const cases=[];order.forEach(l=>l.cases.forEach(c=>{if(!seen.has(c.id)){seen.add(c.id);cases.push({...c})}}));
+     const L={id:'X'+xid(),name:nm,folder:null,cases,profile:'Regression',onFailure:'halt',config:xDefaults(),schedule:{mode:'off',at:'09:00'},preflight:{heal:false,impact:true},e2e:order.map(l=>l.id)};X7.lists.push(L);X7.sel=L.id;X7.e2eDraft=null;log(XW,`End-to-end flow “${nm}” created from ${order.length} list${order.length===1?'':'s'} (${cases.length} test cases)`);break}
+   case 'd7-e2e-del':{if(!X7)break;const L=X7.lists.find(l=>l.id===v);X7.lists=X7.lists.filter(l=>l.id!==v);if(X7.sel===v)X7.sel=(X7.lists[0]||{}).id||null;if(L)log(XW,`End-to-end flow “${L.name}” deleted`);break}
    default:return}
   save();render()},true);
 window.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.d7||typeof st==='undefined'||!st)return;const s=D5S();
   if(t.dataset.d7==='mod'){const d=st.d7draft||(st.d7draft={name:'',mods:[]});const n=document.getElementById('d7PName');if(n)d.name=n.value;d.mods=t.checked?[...new Set([...d.mods,t.value])]:d.mods.filter(x=>x!==t.value);d.mods=D7_MODS.map(m=>m.id).filter(id=>d.mods.includes(id));save();render()}
+  else if(t.dataset.d7==='e2el'){const X=st.ws&&st.workspaces[st.ws]&&st.workspaces[st.ws].exec;if(X&&X.e2eDraft){const n=document.getElementById('d7E2EName');if(n)X.e2eDraft.name=n.value;X.e2eDraft.lists=t.checked?[...new Set([...X.e2eDraft.lists,t.value])]:X.e2eDraft.lists.filter(x=>x!==t.value);save();render()}}
   else if(t.dataset.d7==='llm'){const c=d7LlmCfg();c[t.dataset.v]=t.type==='checkbox'?t.checked:t.value.trim();s.ui.llmTest=null;save();if(t.dataset.v==='provider')render()}},true);
 window.addEventListener('input',e=>{const t=e.target;if(!t||typeof st==='undefined'||!st)return;if(t.id==='d7PName'){(st.d7draft||(st.d7draft={name:'',mods:[]})).name=t.value;save()}else if(t.id==='d7Aq'){D5S().ui.aq=t.value;const pos=t.selectionStart;render();const n=document.getElementById('d7Aq');if(n){n.focus();n.setSelectionRange(pos,pos)}}},true);

@@ -30,10 +30,16 @@ const { chromium } = require('playwright');
   if (!(await p.$('.d7adm'))) fail('admin lands in the admin panel');
   const nav = await p.$$eval('.d7nav button', a => a.map(x => x.innerText.replace(/\s+/g, ' ').trim().replace(/^\d /, '').replace(/ \d+$/, '')));
   console.log('ADMIN NAV', nav.join(' | '));
-  if (nav.join('|') !== 'Knowledge Hub|Overview|User management|Versions and audit|Bring your own LLM|RSAT migration') fail('admin panel sections in order');
+  if (nav.join('|') !== 'Overview|Knowledge Hub|User management|Versions and audit|Bring your own LLM|RSAT migration') fail('admin panel sections in order');
   for (const id of ['hubBtn', 'engBtn', 'migBtn']) if (await p.isVisible('#' + id)) fail(id + ' hidden in the D365 edition');
 
+  if (!(await p.$('.d7nav button.on[data-v="ov"]'))) fail('the console opens on Overview');
   /* 2. Knowledge Hub: standard knowledge in the background, two inputs */
+  await tap('[data-act="d7-adm"][data-v="kh"]');
+  const specFile = ROOT + '/t/_spec.txt'; require('fs').writeFileSync(specFile, 'Sales orders must use the sales channel of the customer. Credit checks run before confirmation. Contact jane.doe@contoso.com for questions.');
+  await p.setInputFiles('#d7SpecFile', specFile); await p.waitForFunction(() => !D5S().ui.specBusy && (st.hubKnow || []).some(k => k.file === '_spec.txt'), null, { timeout: 10000 }); require('fs').unlinkSync(specFile);
+  const spec = await p.evaluate(() => st.hubKnow.find(k => k.file === '_spec.txt')); console.log('SPEC', spec.title, spec.rules, spec.redacted);
+  if (spec.scope !== 'org' || /jane\.doe/.test(spec.text) || !/_spec/.test(await txt('.d7specs'))) fail('specification uploaded as organization knowledge, personal data removed');
   const kh = await txt('.d7body'); if (!/Avo already knows standard Dynamics 365: 5 business processes and 22 tests/.test(kh) || await p.$('.d5pcard')) fail('standard knowledge stays in the background');
   await tap('[data-act="d5-rule-sample"]'); await tap('[data-act="d5-rule-read"]');
   const rules = await p.$$eval('.d5rule', a => a.map(x => x.querySelector('.d5stmt').innerText)); console.log('RULES', rules.length);
@@ -127,6 +133,7 @@ const { chromium } = require('playwright');
   /* Knowledge Hub reaches Build understanding */
   const kh2 = await p.evaluate(() => W().sources.filter(x => x.type === 'Knowledge Hub' && /^KH-/.test(x.id)).map(x => x.name + ':' + x.status)); console.log('HUB SOURCES', kh2.join(' | '));
   if (kh2.join('|') !== 'Knowledge Hub · Standard Dynamics 365 processes:unread|Knowledge Hub · Business rules:unread|Knowledge Hub · Live D365 configuration:unread') fail('Knowledge Hub sources in the workspace');
+  if (!(await p.evaluate(() => W().sources.some(x => x.name === '_spec')))) fail('uploaded specification in the workspace');
   const khText = await p.evaluate(() => W().sources.filter(x => /^KH-/.test(x.id)).map(x => x.text).join(' '));
   if (!/Purchase orders above 50,000 USD/i.test(khText) && !/50,000/.test(khText)) fail('active business rule passed to the workspace');
   if (!/Credit limit is called Credit ceiling/.test(khText) || !/Purchase orders from 25,000 USD need approval/.test(khText)) fail('live configuration passed to the workspace');
@@ -135,8 +142,8 @@ const { chromium } = require('playwright');
   /* accelerators in Author's reusable library */
   await tap('[data-act="nav-stage"][data-v="Author"]'); await p.waitForTimeout(300);
   const acc = await p.evaluate(() => { const A = W().author; const L = A.libs.filter(l => l.d5acc); return { n: L.length, open: A.libOpen, tables: A.tables.filter(t => t.d5acc).length, names: L.slice(0, 2).map(l => l.name), adapted: (A.libs.find(l => l.d5acc === 'O2C-03') || { groups: [] }).groups.flatMap(g => g.steps).some(x => /Sales channel/.test(JSON.stringify(x)) || x.col === 'Sales channel') } });
-  console.log('ACCELERATORS', JSON.stringify(acc)); if (acc.n !== 22 || acc.tables !== 22 || !acc.open || !acc.adapted) fail('22 accelerators adapted to the system, in the reusable library with their data');
-  if (!/D365 · O2C-01/.test(await txt('.libsec'))) fail('accelerators listed in the reusable library');
+  console.log('ACCELERATORS', JSON.stringify(acc)); if (acc.n !== 22 || acc.tables !== 22 || acc.open || !acc.adapted) fail('22 accelerators adapted to the system, in the reusable library with their data');
+  await tap('[data-act="lib-toggle"]'); if (!/D365 · O2C-01/.test(await txt('.libsec'))) fail('accelerators listed in the reusable library (collapsed by default)');
   await S('7_library');
   /* 11. Author: ask for test data on any table with D365 columns */
   await p.evaluate(() => { const w = W(); initAuthor(w); const t = newTable(w, 'Sales order data', ['Customer account', 'Customer group', 'Currency', 'Item number', 'Warehouse', 'Expected result'], 'Designed'); t.rows = [{ id: 'r1', kind: 'positive', v: { 'Customer account': 'US-001', 'Customer group': '10', 'Currency': 'USD', 'Item number': '1000', 'Warehouse': '11', 'Expected result': 'Order saved' } }]; w.author.tab = 'data'; w.author.tblSel = t.id; st.view = 'author'; save(); render() });
@@ -155,7 +162,16 @@ const { chromium } = require('playwright');
   const n0 = (await rows()).length; await ask('Add 2 negative rows'); if ((await rows()).length !== n0 + 2) fail('other requests keep the built-in data prompt');
   if (/Harbor Retail/.test(await p.evaluate(() => JSON.stringify(localStorage)))) fail('records read from D365 stay in memory');
   await S('6_author');
-  await tap('[data-act="nav-stage"][data-v="Execute"]'); await tap('[data-act="nav-stage"][data-v="Insights"]'); await p.waitForTimeout(300);
+  /* Execute: full-height list panel with end-to-end flows; quieter middle */
+  await p.evaluate(() => { const w = W(); const A = w.author; ['Create customer', 'Create sales order'].forEach((n, i) => A.cases.push({ id: 'CE' + i, folder: null, name: n, groups: [], updated: now() })); const X = initExec(w);
+    X.folders.push({ id: 'FE', name: 'Regression', open: true }); [['XA', 'Customers', 'CE0'], ['XB', 'Sales orders', 'CE1']].forEach(([id, n, c]) => X.lists.push({ id, name: n, folder: 'FE', cases: [{ id: c, input: 'default', onFailure: 'inherit' }], profile: 'Regression', onFailure: 'continue', config: xDefaults(), schedule: { mode: 'off', at: '09:00' }, preflight: { heal: false, impact: true } })); X.sel = 'XA'; save() });
+  await tap('[data-act="nav-stage"][data-v="Execute"]');
+  if (await p.isVisible('.xhero .xovs') || await p.isVisible('.xhero .xflow')) fail('summary tiles and the three-step strip are removed');
+  await tap('[data-act="d7-e2e-new"]'); await p.fill('#d7E2EName', 'Order to cash end to end'); await tap('[data-act="d7-e2e-create"]');
+  const e2e = await p.evaluate(() => { const L = W().exec.lists.find(l => l.e2e); return L && { name: L.name, lists: L.e2e.length, cases: L.cases.map(c => c.id).join(), halt: L.onFailure, sel: W().exec.sel === L.id } }); console.log('E2E', JSON.stringify(e2e));
+  if (!e2e || e2e.lists !== 2 || e2e.cases !== 'CE0,CE1' || e2e.halt !== 'halt' || !e2e.sel || !/Order to cash end to end/.test(await txt('.d7e2e')) || /Order to cash end to end/.test(await txt('.xtree'))) fail('end-to-end flow built from two lists, shown in its own section');
+  await S('8_execute');
+  await tap('[data-act="nav-stage"][data-v="Insights"]'); await p.waitForTimeout(300);
   await p.click('[data-act="nav-work"]').catch(() => { }); await p.waitForTimeout(200);
 
   /* 12. the full edition keeps its own roles and areas */
