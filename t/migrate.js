@@ -37,7 +37,7 @@ function adoStandIn() {
   await p.evaluate(async () => { bridgeOK = null; await checkBridge() });
   const tap = async sel => { await p.waitForSelector(sel); await p.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'center' }), sel); await p.click(sel); };
   /* 1. Migrate, next to Knowledge Hub */
-  const order = await p.$$eval('header .hubbtn', a => a.map(x => x.innerText.trim())); console.log('TOP BAR', order.join(' | ')); if (order.join('|') !== 'Knowledge Hub|Migrate') fail('Migrate sits next to Knowledge Hub');
+  const order = await p.$$eval('header .hubbtn', a => a.filter(x => x.offsetParent).map(x => x.innerText.trim())); console.log('TOP BAR', order.join(' | ')); if (order.join('|') !== 'Knowledge Hub|Migrate') fail('Migrate sits next to Knowledge Hub');
   await p.click('#migBtn'); await p.waitForTimeout(400);
   const tools = await p.$$eval('.mgtool .mgtt b', a => a.map(x => x.textContent)); console.log('TOOLS', tools.join(', ')); if (!tools.includes('RSAT') || tools.length < 12) fail('tool list');
   await p.screenshot({ path: ROOT + '/t/mig_1_tools.png' });
