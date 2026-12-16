@@ -22,8 +22,17 @@ How to start (Windows)
   3. Your browser opens Avo Assure, normally at http://localhost:8080.
      If 8080 is used by another program, the next free port is used
      automatically (shown in the window) and remembered for next time.
-  4. Sign in with any demo account. Password for all demo accounts: avoassure
-     Administrator: sanjeev@contoso.com
+  4. Start the live recorder: double-click "Start Live Recorder.bat"
+     (first time it installs Node.js packages and a browser; needs Node.js 18+).
+  5. Sign in. Password for all demo accounts: avoassure
+     Admin:   click "Administrator sign-in", then admin@contoso.com
+              Admin panel: Knowledge Hub, Overview (connect D365, Fit Check,
+              release impact), User management, Versions and audit,
+              Bring your own LLM, RSAT migration.
+     Expert:  sanjeev@contoso.com
+              Create a project, pick modules, then Plan, Author, Execute, Insights.
+              In Author > Test data, ask for data, e.g. "Add 3 more customers".
+  Try it without a sandbox: in Overview choose "Avo demo sandbox".
 
 Options
   Choose a port:       powershell -ExecutionPolicy Bypass -File .\serve.ps1 -Port 9090
